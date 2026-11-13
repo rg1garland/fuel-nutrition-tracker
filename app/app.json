@@ -1,0 +1,40 @@
+{
+  "expo": {
+    "name": "Fuel",
+    "slug": "fuel",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.example.fuel",
+      "entitlements": {
+        "com.apple.security.application-groups": [
+          "group.com.example.fuel"
+        ]
+      }
+    },
+    "android": {
+      "package": "com.example.fuel"
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
+    "scheme": "fuel",
+    "plugins": [
+      "expo-router",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Fuel uses the camera only to scan food barcodes."
+        }
+      ],
+      "@bacons/apple-targets"
+    ],
+    "experiments": {
+      "typedRoutes": false
+    }
+  }
+}
