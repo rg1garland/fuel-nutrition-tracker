@@ -1,31 +1,17 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { can } from '../core/plans';
 import { INTENSITIES, plannedKcal, SPORTS, WEEKDAYS, type Intensity } from '../core/trainingPlan';
 import { parseNumber } from '../lib/format';
-import { usePlan } from '../lib/plan';
 import { useStore } from '../store';
 import { Body, Btn, Card, Chip, ChipRow, Field, Heading, Muted, Screen } from '../ui/components';
 
 export default function PlanEditor() {
-  const plan = usePlan();
   const { trainingPlan, addSession, removeSession, profile } = useStore();
   const [weekday, setWeekday] = useState(0);
   const [sport, setSport] = useState<string>('Running');
   const [minutes, setMinutes] = useState('45');
   const [intensity, setIntensity] = useState<Intensity>('easy');
   const [msg, setMsg] = useState<string | null>(null);
-
-  if (!can(plan, 'trainingImport')) {
-    return (
-      <Screen>
-        <Card>
-          <Heading>Weekly training plan</Heading>
-          <Muted>Planning is part of Pro and Athlete.</Muted>
-        </Card>
-      </Screen>
-    );
-  }
 
   const sorted = [...trainingPlan].sort((a, b) => a.weekday - b.weekday);
 

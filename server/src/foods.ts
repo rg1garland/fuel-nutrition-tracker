@@ -44,6 +44,8 @@ export function createFoodService(deps: FoodsDeps) {
   };
 
   return {
+    /** True when a USDA key is set, so everyday-food search is on. */
+    usdaEnabled: Boolean(deps.usdaKey),
     /** Everyday foods first (USDA), then packaged products (Open Food Facts), without repeats. */
     async search(query: string): Promise<{ foods: Food[]; partial: boolean }> {
       const q = query.trim().slice(0, 100);

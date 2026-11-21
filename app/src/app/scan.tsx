@@ -1,7 +1,8 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FoodApiError, lookupBarcode } from '../lib/foodApi';
 import { useStore } from '../store';
 import { Body, Btn, Card, Muted } from '../ui/components';
@@ -10,6 +11,7 @@ import { useColors } from '../ui/theme';
 export default function Scan() {
   const router = useRouter();
   const colors = useColors();
+  const insets = useSafeAreaInsets();
   const upsertFood = useStore((s) => s.upsertFood);
   const [permission, requestPermission] = useCameraPermissions();
   const busy = useRef(false);
@@ -19,7 +21,7 @@ export default function Scan() {
   if (!permission) return <View style={{ flex: 1, backgroundColor: colors.bg }} />;
   if (!permission.granted) {
     return (
-      <View style={{ flex: 1, backgroundColor: colors.bg, padding: 16, gap: 12 }}>
+      <View style={{ flex: 1, backgroundColor: colors.bg, padding: 16, paddingTop: insets.top + 16, gap: 12 }}>
         <Card>
           <Body>Fuel uses the camera only to read food barcodes. Nothing is recorded or saved.</Body>
           <Btn label="Allow camera" onPress={requestPermission} />
@@ -57,6 +59,20 @@ export default function Scan() {
         barcodeScannerSettings={{ barcodeTypes: ['ean13', 'ean8', 'upc_a', 'upc_e'] }}
         onBarcodeScanned={({ data }) => void onScanned(data)}
       />
+      <View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, alignItems: 'center', justifyContent: 'center', gap: 14 }}>
+        <Text style={{ color: '#fff', fontWeight: '700', fontSize: 15, textShadowColor: '#000', textShadowRadius: 4 }}>Line the barcode up inside the box</Text>
+        <View style={{ width: '84%', aspectRatio: 1.9, borderRadius: 16, borderWidth: 3, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ width: '88%', height: 2, backgroundColor: 'rgba(255,70,70,0.85)' }} />
+        </View>
+      </View>
+      <Pressable
+        role="button"
+        accessibilityLabel="Close scanner"
+        onPress={() => router.back()}
+        style={{ position: 'absolute', top: insets.top + 8, left: 16, minHeight: 44, minWidth: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center' }}
+      >
+        <Text style={{ color: '#fff', fontWeight: '700', fontSize: 16 }}>‹ Back</Text>
+      </Pressable>
       <View style={{ position: 'absolute', left: 16, right: 16, bottom: 24, gap: 8 }}>
         {missing ? (
           <Card>
@@ -65,7 +81,10 @@ export default function Scan() {
             <Btn label="Scan again" variant="secondary" onPress={() => { setMissing(null); busy.current = false; }} />
           </Card>
         ) : (
-          <Card><Muted>{error ?? 'Point the camera at a barcode.'}</Muted></Card>
+          <Card>
+            <Muted>{error ?? 'Hold steady. It scans on its own.'}</Muted>
+            <Btn label="Type the number instead" variant="secondary" onPress={() => router.back()} />
+          </Card>
         )}
       </View>
     </View>

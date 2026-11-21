@@ -2,7 +2,7 @@ import { addDays, dateKey } from '../core/calc';
 import { can } from '../core/plans';
 import { usePlan } from '../lib/plan';
 import { WEEKDAYS, weekdayOf } from '../core/trainingPlan';
-import { Card, Heading, Muted } from './components';
+import { Muted } from './components';
 
 /** "Today", "Tomorrow", or "Fri 14". */
 export function dayLabel(date: string, today: string): string {
@@ -18,10 +18,5 @@ export function usePro() {
 }
 
 export function ProTeaser() {
-  return (
-    <Card>
-      <Heading>Training</Heading>
-      <Muted>Add your race days, see your next workouts, estimated recovery and what to eat before and after sessions. Part of Pro and Athlete.</Muted>
-    </Card>
-  );
+  return <Muted>Importing .fit or .tcx files from a watch or app is part of Pro and Athlete. You can still log workouts by hand.</Muted>;
 }

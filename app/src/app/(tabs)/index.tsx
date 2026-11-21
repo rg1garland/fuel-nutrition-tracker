@@ -6,18 +6,22 @@ import { dailyValues } from '../../core/dailyValues';
 import { NUTRIENT_BY_KEY } from '../../core/nutrients';
 import { visibleMicroKeys } from '../../core/plans';
 import { MEAL_SLOTS } from '../../core/types';
+import { fmtMass } from '../../core/units';
 import { fmt, prettyDate, SLOT_LABEL } from '../../lib/format';
+import { useUnits } from '../../lib/units';
 import { useDayTargets } from '../../lib/dayTargets';
 import { usePlan } from '../../lib/plan';
 import { useStore } from '../../store';
-import { Bar, Body, Btn, Card, Heading, Muted, Row, Screen } from '../../ui/components';
+import { Bar, Body, Btn, Card, Chip, ChipRow, Heading, Muted, Row, Screen } from '../../ui/components';
 import { useColors } from '../../ui/theme';
 
 export default function Today() {
   const router = useRouter();
   const colors = useColors();
   const plan = usePlan();
-  const { entries, foods, profile, priorityNutrients } = useStore();
+  const { entries, foods, profile, priorityNutrients, updateEntry } = useStore();
+  const system = useUnits((s) => s.system);
+  const [moving, setMoving] = useState<string | null>(null);
   const todayKey = dateKey(new Date());
   const [date, setDate] = useState(todayKey);
 
@@ -71,13 +75,27 @@ export default function Today() {
               <Muted>{`${fmt(groups[slot].reduce((a, r) => a + (r.nutrients.calories ?? 0), 0))} kcal`}</Muted>
             </Row>
             {groups[slot].map((r) => (
-              <Row key={r.entry.id} label={`Edit ${r.food.name}`} onPress={() => router.push({ pathname: '/food/[id]', params: { id: r.food.id, entry: r.entry.id } })}>
-                <View style={{ flex: 1 }}>
-                  <Body>{r.food.name}</Body>
-                  <Muted>{`${fmt(r.entry.grams)} g${r.entry.mealName ? ` · ${r.entry.mealName}` : ''}`}</Muted>
-                </View>
-                <Muted>{`${fmt(r.nutrients.calories)} kcal`}</Muted>
-              </Row>
+              <View key={r.entry.id} style={{ gap: 6 }}>
+                <Row label={`Edit ${r.food.name}`} onPress={() => router.push({ pathname: '/food/[id]', params: { id: r.food.id, entry: r.entry.id } })}>
+                  <View style={{ flex: 1 }}>
+                    <Body>{r.food.name}</Body>
+                    <Muted>{`${fmtMass(r.entry.grams, system)}${r.entry.mealName ? ` · ${r.entry.mealName}` : ''}`}</Muted>
+                  </View>
+                  <Muted>{`${fmt(r.nutrients.calories)} kcal`}</Muted>
+                </Row>
+                {moving === r.entry.id ? (
+                  <ChipRow>
+                    {MEAL_SLOTS.filter((x) => x !== slot).map((x) => (
+                      <Chip key={x} label={`To ${SLOT_LABEL[x]}`} selected={false} onPress={() => { updateEntry(r.entry.id, { slot: x }); setMoving(null); }} />
+                    ))}
+                    <Chip label="Cancel" selected={false} onPress={() => setMoving(null)} />
+                  </ChipRow>
+                ) : (
+                  <Row label={`Move ${r.food.name} to another meal`} onPress={() => setMoving(r.entry.id)}>
+                    <Muted>Move to another meal</Muted>
+                  </Row>
+                )}
+              </View>
             ))}
           </Card>
         ))

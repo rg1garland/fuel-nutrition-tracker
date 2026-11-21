@@ -5,13 +5,11 @@ import { isValidDateKey } from '../core/races';
 import { parseNumber } from '../lib/format';
 import { useStore } from '../store';
 import { Btn, Card, Chip, ChipRow, Field, Heading, Muted, Screen } from '../ui/components';
-import { ProTeaser, usePro } from '../ui/trainShared';
 
 const SPORTS = ['Running', 'Cycling', 'Swimming', 'Triathlon', 'Walking', 'Other'];
 
 export default function RaceEditor() {
   const router = useRouter();
-  const pro = usePro();
   const addRace = useStore((s) => s.addRace);
   const [name, setName] = useState('');
   const [date, setDate] = useState('');
@@ -19,14 +17,6 @@ export default function RaceEditor() {
   const [goal, setGoal] = useState('');
   const [msg, setMsg] = useState<string | null>(null);
   const today = dateKey(new Date());
-
-  if (!pro) {
-    return (
-      <Screen>
-        <ProTeaser />
-      </Screen>
-    );
-  }
 
   function save() {
     if (!name.trim()) return setMsg('Give the race a name.');

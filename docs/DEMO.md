@@ -45,6 +45,9 @@ EXPO_PUBLIC_API_URL=http://192.168.1.20:8787 npx expo start
 ```
 (Windows PowerShell: `$env:EXPO_PUBLIC_API_URL="http://192.168.1.20:8787"; npx expo start`.)
 
+### Step 3b: Expo account (free)
+Recent Expo Go versions need a free account at expo.dev on both sides, the same one. Sign in on the iPhone in Expo Go (Profile tab), and on the computer with `npx expo login`. If the account has no password (made with Google, Apple or GitHub), create an access token at expo.dev > Account settings > Access tokens and set `$env:EXPO_TOKEN="<token>"` (quotes required) in the same PowerShell window before `npx expo start`. Never commit or share the token.
+
 ### Step 4: open it on the iPhone
 1. Install **Expo Go** from the App Store.
 2. Scan the QR code in the terminal with the iPhone Camera app and tap the banner.

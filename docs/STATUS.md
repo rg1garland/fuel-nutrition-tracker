@@ -59,7 +59,9 @@ Later option: an LLM could write explanations or propose plan changes validated 
 
 
 ## Races, next block, recovery, workout food (Train tab)
-New Train tab (Pro and Athlete; Free sees a teaser). Report is now only the daily summary.
+New Train tab. Report is now only the daily summary.
+
+**Phone-test round (first run on a real iPhone):** Train is open to every plan (planning, races, recovery, fuel prep, and logging a workout by hand). Only .fit/.tcx file import (Pro) and training-aware calorie goals (Athlete) stay paid. Units: US by default (lb, in, oz, mi) with a Settings switch to metric; stored data is always metric (`core/units.ts`, `lib/units.ts`, device-only setting). Scanner has a Back button and a barcode box. Number pads get a Done bar. Logged food moves between meals from Today (tap-to-move, not drag). Add food has a "Check food database connection" button; the server `/health` also reports whether a USDA key is set. e2e: `free.mjs` (14 checks) added; the suites default to metric through `lib.mjs`.
 - Races (`core/races.ts`, `/race` editor): name, date, sport, optional goal time in minutes. Phases by days out: base, build, peak, taper (8-14 days), race week, race day, recovery. Generic starting points, not a coach's plan. Taper and race week trim planned sessions (75% and 50%).
 - Next up (`core/upNext.ts`): the next sessions with race-phase scaling, week progress.
 - Recovery (`core/recovery.ts`): estimate from imported workouts (effort inferred from calories per kg per hour), plus a daily "how do you feel" check-in. `DeviceSignals` (sleep, resting HR, HRV) is a stub for a future watch connection; nothing feeds it yet. Warns when the next non-easy session likely lands before recovery.

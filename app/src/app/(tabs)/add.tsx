@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import type { Food } from '../../core/types';
 import { fmt } from '../../lib/format';
-import { FoodApiError, lookupBarcode, searchFoods } from '../../lib/foodApi';
+import { checkConnection, FoodApiError, lookupBarcode, searchFoods, serverHost } from '../../lib/foodApi';
 import { useStore } from '../../store';
 import { Body, Btn, Card, Field, Heading, Muted, Row, Screen } from '../../ui/components';
 import { useColors } from '../../ui/theme';
@@ -64,6 +64,14 @@ export default function AddFood() {
     }
   }
 
+  async function runCheck() {
+    setBusy(true);
+    setMessage('Checking…');
+    const r = await checkConnection();
+    setMessage(r.ok ? `Connected to ${serverHost()}. Packaged products and barcodes work. ${r.usda ? 'Everyday-food search is on.' : 'Everyday-food search (USDA) is off until a USDA key is added to the server.'}` : r.message);
+    setBusy(false);
+  }
+
   async function runBarcode() {
     const code = barcode.replace(/\D/g, '');
     if (code.length < 8 || code.length > 14) return setMessage('Barcodes have 8 to 14 digits.');
@@ -120,6 +128,7 @@ export default function AddFood() {
       )}
 
       <Btn label="Create a custom food" variant="secondary" onPress={() => router.push('/food/new')} />
+      <Btn label="Check food database connection" variant="secondary" onPress={runCheck} disabled={busy} />
     </Screen>
   );
 }

@@ -2,6 +2,8 @@ import { useMemo } from 'react';
 import { fuelForSession, raceCarbPlan } from '../core/fuelPrep';
 import { nextRace, phaseFor } from '../core/races';
 import { upNext } from '../core/upNext';
+import { weightFromKg, weightUnit } from '../core/units';
+import { useUnits } from '../lib/units';
 import { useStore } from '../store';
 import { Body, Card, Heading, Muted } from './components';
 import { dayLabel, todayKey } from './trainShared';
@@ -10,6 +12,7 @@ export function FuelCard() {
   const { trainingPlan, races, workouts, profile } = useStore();
   const today = todayKey();
   const weight = profile?.weightKg;
+  const system = useUnits((s) => s.system);
   const u = useMemo(() => upNext(trainingPlan, races, workouts, today, weight), [trainingPlan, races, workouts, today, weight]);
   const next = u.upcoming[0];
   const race = nextRace(races, today);
@@ -43,7 +46,7 @@ export function FuelCard() {
           {raceFuel ? raceFuel.steps.filter((s) => s.when !== 'Day before').map((s) => <Muted key={s.when}>{`${s.when}: ${s.text}`}</Muted>) : null}
         </>
       ) : null}
-      <Muted>{weight ? 'Amounts use your weight from Settings.' : 'Amounts assume 70 kg. Add your weight in Settings for better numbers.'} General sports-nutrition guidance for healthy adults, not medical advice. Individual needs differ.</Muted>
+      <Muted>{weight ? 'Amounts use your weight from Settings.' : `Amounts assume ${weightFromKg(70, system)} ${weightUnit(system)}. Add your weight in Settings for better numbers.`} General sports-nutrition guidance for healthy adults, not medical advice. Individual needs differ.</Muted>
     </Card>
   );
 }

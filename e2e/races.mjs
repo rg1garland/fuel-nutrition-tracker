@@ -14,8 +14,8 @@ writeFileSync('/tmp/hard.tcx', `<?xml version="1.0"?><TrainingCenterDatabase><Ac
 await page.goto('http://localhost:5173/');
 await page.getByText('Nothing logged for this day yet.').waitFor({ timeout: 20000 });
 await tab('Train');
-await page.getByText(/Part of Pro and Athlete/).waitFor();
-check('Free plan sees the Train teaser', true);
+await page.getByText('Start here').waitFor();
+check('Free plan sees the start card with add buttons', true);
 
 await tab('Settings');
 await page.getByRole('radio', { name: 'Create account' }).click();
@@ -38,7 +38,7 @@ await page.getByRole('button', { name: 'Set up weekly plan' }).click();
 async function add(idx, sport, min, intensity) {
   await page.getByRole('radio', { name: D[idx], exact: true }).click();
   await page.getByRole('radio', { name: sport, exact: true }).click();
-  await page.getByLabel('Minutes').fill(String(min));
+  await page.getByLabel('Minutes', { exact: true }).fill(String(min));
   await page.getByRole('radio', { name: intensity, exact: true }).click();
   await page.getByRole('button', { name: 'Add to plan' }).click();
   await page.getByText(`Added ${D[idx]} ${sport}.`).waitFor();

@@ -119,6 +119,7 @@ describe('HTTP routes', () => {
 
   it('answers health, search and barcode', async () => {
     expect((await get('/health')).status).toBe(200);
+    expect(await (await get('/health')).json()).toEqual({ ok: true, usda: false });
     const s = await (await get('/api/foods/search?q=spread')).json();
     expect(s.foods[0].name).toBe('Hazelnut spread');
     expect((await (await get('/api/foods/barcode/3017620422003')).json()).food.id).toBe('off:3017620422003');

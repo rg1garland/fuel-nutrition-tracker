@@ -15,9 +15,11 @@ function chromiumPath() {
   return undefined;
 }
 
-export async function start(viewport = { width: 390, height: 844 }, colorScheme = 'light') {
+export async function start(viewport = { width: 390, height: 844 }, colorScheme = 'light', units = 'metric') {
   const browser = await chromium.launch({ executablePath: chromiumPath(), args: ['--no-sandbox'] });
   const ctx = await browser.newContext({ viewport, colorScheme });
+  // The app starts in US units; most checks were written in grams and kilograms, so they start in metric unless a suite asks otherwise.
+  if (units) await ctx.addInitScript((u) => { try { if (!localStorage.getItem('fuel-units-v1')) localStorage.setItem('fuel-units-v1', JSON.stringify({ state: { system: u }, version: 1 })); } catch {} }, units);
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));

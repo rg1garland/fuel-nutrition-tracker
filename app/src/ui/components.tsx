@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
+import { InputAccessoryView, Keyboard, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
 import { space, useColors, useThemedStyles, type Palette } from './theme';
 
 const makeStyles = (c: Palette) =>
@@ -21,13 +21,27 @@ const makeStyles = (c: Palette) =>
     box: { width: 22, height: 22, borderRadius: 6, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   });
 
+/** The number pad on iPhone has no Return key, so every field gets a Done bar above the keyboard. */
+const DONE_BAR_ID = 'fuel-done-bar';
+
 export function Screen({ children }: { children: ReactNode }) {
   const s = useThemedStyles(makeStyles);
   const colors = useColors();
   return (
-    <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={s.screen} keyboardShouldPersistTaps="handled">
-      {children}
-    </ScrollView>
+    <>
+      <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={s.screen} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
+        {children}
+      </ScrollView>
+      {Platform.OS === 'ios' ? (
+        <InputAccessoryView nativeID={DONE_BAR_ID}>
+          <View style={{ backgroundColor: colors.card, borderTopWidth: 1, borderTopColor: colors.border, flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: space.lg, paddingVertical: 6 }}>
+            <Pressable role="button" accessibilityLabel="Done" onPress={() => Keyboard.dismiss()} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 12 }}>
+              <Text style={{ color: colors.primaryDark, fontSize: 17, fontWeight: '700' }}>Done</Text>
+            </Pressable>
+          </View>
+        </InputAccessoryView>
+      ) : null}
+    </>
   );
 }
 
@@ -75,7 +89,7 @@ export function Field({ label, ...rest }: { label: string } & TextInputProps) {
   return (
     <View style={{ gap: 4 }}>
       <Text style={s.label}>{label}</Text>
-      <TextInput accessibilityLabel={label} placeholderTextColor={c.muted} style={s.input} {...rest} />
+      <TextInput accessibilityLabel={label} placeholderTextColor={c.muted} style={s.input} inputAccessoryViewID={Platform.OS === 'ios' ? DONE_BAR_ID : undefined} {...rest} />
     </View>
   );
 }

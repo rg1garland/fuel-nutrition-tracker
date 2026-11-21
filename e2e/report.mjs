@@ -14,8 +14,8 @@ await tab('Report');
 await page.getByText('Nothing logged yet').waitFor();
 check('Empty report invites logging', true);
 await tab('Train');
-await page.getByText(/Part of Pro and Athlete/).waitFor();
-check('Training is locked on Free', true);
+await page.getByText(/Importing \.fit or \.tcx files/).waitFor();
+check('File import is locked on Free', true);
 
 // log oats, then see the report
 await tab('Add food');

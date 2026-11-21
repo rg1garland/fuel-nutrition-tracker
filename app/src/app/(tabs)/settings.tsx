@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { ACTIVITY_LABELS, isValidProfile, type Activity, type Goal, type Profile, type Sex } from '../../core/dailyValues';
 import { MICRO_KEYS, NUTRIENT_BY_KEY } from '../../core/nutrients';
 import { MAX_PRIORITY } from '../../core/plans';
+import { heightFromCm, heightToCm, heightUnit, profileRanges, weightFromKg, weightToKg, weightUnit, type UnitSystem } from '../../core/units';
 import { parseNumber } from '../../lib/format';
+import { useUnits } from '../../lib/units';
 import { useStore } from '../../store';
 import { AccountCard } from '../../ui/AccountCard';
 import { ConsentCard } from '../../ui/ConsentCard';
@@ -19,8 +21,13 @@ export default function Settings() {
 
   const [sex, setSex] = useState<Sex | undefined>(profile?.sex);
   const [age, setAge] = useState(text(profile?.age));
-  const [weight, setWeight] = useState(text(profile?.weightKg));
-  const [height, setHeight] = useState(text(profile?.heightCm));
+  const system = useUnits((s) => s.system);
+  const setSystem = useUnits((s) => s.setSystem);
+  const [weight, setWeight] = useState(profile ? text(weightFromKg(profile.weightKg, system)) : '');
+  const [height, setHeight] = useState(profile ? text(heightFromCm(profile.heightCm, system)) : '');
+  // Exact metric values behind the two fields, so switching systems back and forth never drifts (68 kg would otherwise come back as 149.9 lb).
+  const [weightKg, setWeightKg] = useState<number | undefined>(profile?.weightKg);
+  const [heightCm, setHeightCm] = useState<number | undefined>(profile?.heightCm);
   const [activity, setActivity] = useState<Activity | undefined>(profile?.activity);
   const [goal, setGoal] = useState<Goal | undefined>(profile?.goal);
   const [profileMsg, setProfileMsg] = useState<string | null>(null);
@@ -29,9 +36,18 @@ export default function Settings() {
   const [targetMsg, setTargetMsg] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
 
+  /** Switching systems converts what is already typed, so nothing has to be re-entered. */
+  function changeSystem(next: UnitSystem) {
+    if (next === system) return;
+    if (weightKg !== undefined) setWeight(text(weightFromKg(weightKg, next)));
+    if (heightCm !== undefined) setHeight(text(heightFromCm(heightCm, next)));
+    setSystem(next);
+  }
+
   function saveProfile() {
-    const p: Partial<Profile> = { sex, age: parseNumber(age), weightKg: parseNumber(weight), heightCm: parseNumber(height), activity, goal };
-    if (!isValidProfile(p)) return setProfileMsg('Fill in every field. Age 14 to 110, weight 30 to 400 kg, height 120 to 250 cm.');
+    const p: Partial<Profile> = { sex, age: parseNumber(age), weightKg, heightCm, activity, goal };
+    const range = profileRanges(system);
+    if (!isValidProfile(p)) return setProfileMsg(`Fill in every field. Age 14 to 110, weight ${range.weight[0]} to ${range.weight[1]} ${weightUnit(system)}, height ${range.height[0]} to ${range.height[1]} ${heightUnit(system)}.`);
     setProfile(p);
     applyProfileTargets();
     const next = useStore.getState().targets;
@@ -52,6 +68,15 @@ export default function Settings() {
       <ConsentCard />
       <PlanCard />
       <Card>
+        <Heading>Measuring system</Heading>
+        <ChipRow>
+          <Chip label="US (lb, in, oz, mi)" selected={system === 'us'} onPress={() => changeSystem('us')} />
+          <Chip label="Metric (kg, cm, g, km)" selected={system === 'metric'} onPress={() => changeSystem('metric')} />
+        </ChipRow>
+        <Muted>Changes how weight, height, food amounts and distances are shown and typed. Your calorie and nutrient numbers do not change. This choice is kept on this device only.</Muted>
+      </Card>
+
+      <Card>
         <Heading>About you</Heading>
         <Muted>Optional. Used only to estimate daily targets and the vitamin and mineral amounts shown on Today. These are general estimates, not medical advice. Pregnancy and breastfeeding are not covered.</Muted>
         <Heading>Sex</Heading>
@@ -60,8 +85,8 @@ export default function Settings() {
           <Chip label="Male" selected={sex === 'male'} onPress={() => setSex('male')} />
         </ChipRow>
         <Field label="Age" value={age} onChangeText={setAge} keyboardType="number-pad" />
-        <Field label="Weight (kg)" value={weight} onChangeText={setWeight} keyboardType="decimal-pad" />
-        <Field label="Height (cm)" value={height} onChangeText={setHeight} keyboardType="decimal-pad" />
+        <Field label={`Weight (${weightUnit(system)})`} value={weight} onChangeText={(t) => { setWeight(t); const n = parseNumber(t); setWeightKg(n === undefined ? undefined : weightToKg(n, system)); }} keyboardType="decimal-pad" />
+        <Field label={`Height (${heightUnit(system)})`} value={height} onChangeText={(t) => { setHeight(t); const n = parseNumber(t); setHeightCm(n === undefined ? undefined : heightToCm(n, system)); }} keyboardType="decimal-pad" />
         <Heading>Activity</Heading>
         <ChipRow>
           {(Object.keys(ACTIVITY_LABELS) as Activity[]).map((a) => <Chip key={a} label={ACTIVITY_LABELS[a]} selected={activity === a} onPress={() => setActivity(a)} />)}

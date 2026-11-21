@@ -45,7 +45,7 @@ export default function RootLayout() {
         <Stack.Screen name="plan" options={{ title: 'Weekly plan' }} />
         <Stack.Screen name="privacy" options={{ title: 'Privacy policy' }} />
         <Stack.Screen name="reset" options={{ title: 'Reset password' }} />
-        <Stack.Screen name="scan" options={{ title: 'Scan barcode', presentation: 'modal' }} />
+        <Stack.Screen name="scan" options={{ title: 'Scan barcode', presentation: 'modal', headerShown: false }} />
       </Stack>
     </>
   );

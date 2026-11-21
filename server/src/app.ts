@@ -58,7 +58,7 @@ export function createHandler(deps: AppDeps) {
     const path = url.pathname;
     const m = req.method;
     try {
-      if (m === 'GET' && path === '/health') return reply({ ok: true });
+      if (m === 'GET' && path === '/health') return reply({ ok: true, usda: deps.foods.usdaEnabled });
 
       // ---- foods (no account needed)
       if (m === 'GET' && path === '/api/foods/search') {
