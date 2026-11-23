@@ -12,7 +12,7 @@ const started = new Date(Date.now() - 3600_000).toISOString();
 writeFileSync('/tmp/hard.tcx', `<?xml version="1.0"?><TrainingCenterDatabase><Activities><Activity Sport="Running"><Id>${started}</Id><Lap><TotalTimeSeconds>3600</TotalTimeSeconds><DistanceMeters>10000</DistanceMeters><Calories>700</Calories></Lap></Activity></Activities></TrainingCenterDatabase>`);
 
 await page.goto('http://localhost:5173/');
-await page.getByText('Nothing logged for this day yet.').waitFor({ timeout: 20000 });
+await page.getByRole('button', { name: /^Add food to / }).waitFor({ timeout: 20000 });
 await tab('Train');
 await page.getByText('Start here').waitFor();
 check('Free plan sees the start card with add buttons', true);

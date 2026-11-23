@@ -9,7 +9,7 @@ writeFileSync('/tmp/run.tcx', tcx);
 writeFileSync('/tmp/bad.txt', 'not a workout');
 
 await page.goto('http://localhost:5173/');
-await page.getByText('Nothing logged for this day yet.').waitFor({ timeout: 20000 });
+await page.getByRole('button', { name: /^Add food to / }).waitFor({ timeout: 20000 });
 await tab('Report');
 await page.getByText('Nothing logged yet').waitFor();
 check('Empty report invites logging', true);

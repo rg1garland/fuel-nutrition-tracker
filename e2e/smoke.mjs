@@ -3,7 +3,7 @@ import { start } from './lib.mjs';
 const { page, check, tab, finish } = await start();
 const body = () => page.locator('body').innerText();
 await page.goto('http://localhost:5173/');
-await page.getByText('Nothing logged for this day yet.').waitFor({ timeout: 20000 });
+await page.getByRole('button', { name: /^Add food to / }).waitFor({ timeout: 20000 });
 check('Empty Today shows the first-food prompt', true);
 
 // search and log a USDA food
@@ -18,7 +18,7 @@ await page.getByRole('radio', { name: 'Breakfast' }).click();
 await page.getByRole('button', { name: 'Log to Breakfast' }).click();
 await page.getByText('Vitamins and minerals').waitFor();
 let t = await body();
-check('Logged food appears under Breakfast on Today', /Breakfast/.test(t) && /Oats, Rolled/.test(t) && /190 \/ 2000 kcal/.test(t));
+check('Logged food appears under Breakfast on Today', /Breakfast/.test(t) && /Oats, Rolled/.test(t) && /GOAL 2000 KCAL/.test(t) && (await page.getByRole("img", { name: "Consumed 190 kcal" }).count()) === 1);
 check('Iron is counted, vitamin C is not', /Iron\s*\n?\s*2\.15 mg/.test(t) && /Vitamin C\s*\n?\s*not counted/.test(t));
 
 // barcode lookup
@@ -67,18 +67,18 @@ await page.getByRole('button', { name: 'Remove from log' }).click();
 await page.getByText('Vitamins and minerals').waitFor();
 check('Removing an entry works', !/Chicken rice bowl/.test(await body()));
 
-// meals
-await tab('Meals');
-await page.getByRole('button', { name: 'New meal' }).click();
+// saved meals live on the Add screen now
+await tab('Add food');
+await page.getByRole('button', { name: 'New saved meal' }).click();
 await page.getByLabel('Meal name').fill('Morning combo');
 await page.getByRole('checkbox', { name: 'Oats, Rolled' }).click();
 await page.getByRole('checkbox', { name: 'Hazelnut spread' }).click();
 await page.getByRole('button', { name: 'Save meal' }).click();
-await page.getByRole('heading', { name: 'Morning combo' }).waitFor();
 await page.getByRole('radio', { name: 'Snacks' }).click();
 await page.getByRole('button', { name: /Log Morning combo to Snacks/ }).click();
-await page.getByText('Logged 2 items from Morning combo').waitFor();
-check('Saved meal logs every item', true);
+await page.getByText('Vitamins and minerals').waitFor();
+t = await body();
+check('Saved meal logs every item to the chosen meal', /Snacks/.test(t) && /Morning combo/.test(t) && /Oats, Rolled/.test(t));
 
 // settings: profile personalizes targets and daily values
 await tab('Settings');
@@ -109,7 +109,7 @@ check('Free plan adds a pinned nutrient outside its core set', /Zinc\s*\n5\.4 mg
 await tab('Settings');
 await page.getByRole('radio', { name: 'Dark' }).click();
 await page.waitForTimeout(300);
-const bg = await page.evaluate(() => [...document.querySelectorAll('div')].map((d) => getComputedStyle(d).backgroundColor).includes('rgb(16, 19, 16)'));
+const bg = await page.evaluate(() => [...document.querySelectorAll('div')].map((d) => getComputedStyle(d).backgroundColor).includes('rgb(28, 35, 35)'));
 check('Dark theme applies a dark background', bg);
 
 // persistence

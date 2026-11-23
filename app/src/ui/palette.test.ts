@@ -27,5 +27,8 @@ describe('palettes', () => {
       }
       expect(ratio(p.onPrimary, p.primary)).toBeGreaterThanOrEqual(4.5);
     });
+    it(`${name}: the top and bottom bars are readable`, () => {
+      for (const fg of [p.onChrome, p.chromeMuted, p.chromeActive]) expect(ratio(fg, p.chrome)).toBeGreaterThanOrEqual(4.5);
+    });
   }
 });

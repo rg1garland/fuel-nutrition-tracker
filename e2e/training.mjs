@@ -14,7 +14,7 @@ async function run(plan) {
   const body = () => page.locator('body').innerText();
   const email = `${plan}${Date.now()}@example.com`;
   await page.goto('http://localhost:5173/');
-  await page.getByText('Nothing logged for this day yet.').waitFor({ timeout: 20000 });
+  await page.getByRole('button', { name: /^Add food to / }).waitFor({ timeout: 20000 });
   await tab('Add food');
   await page.getByLabel('Search foods').fill('oats');
   await page.getByRole('button', { name: 'Search', exact: true }).click();
@@ -59,8 +59,8 @@ async function run(plan) {
   await page.waitForTimeout(400);
   await page.screenshot({ path: `shots/training-${plan}-today.png`, fullPage: true });
   const today = await body();
-  if (plan === 'athlete') ok('Today goal is 2430 with a training note', /190 \/ 2430 kcal/.test(today) && /Includes \+430 kcal for training today/.test(today));
-  else ok('Today goal stays 2000', /\/ 2000 kcal/.test(today) && !/for training today/.test(today));
+  if (plan === 'athlete') ok('Today goal is 2430 with a training note', /GOAL 2430 KCAL/.test(today) && /includes \+430 kcal for training today/.test(today));
+  else ok('Today goal stays 2000', /GOAL 2000 KCAL/.test(today) && !/for training today/.test(today));
   await finish();
 }
 // finish() exits the process, so run each plan in its own process

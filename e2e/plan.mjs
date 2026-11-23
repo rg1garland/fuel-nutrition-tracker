@@ -11,7 +11,7 @@ const email = `plan${Date.now()}@example.com`;
 writeFileSync('/tmp/short.tcx', `<?xml version="1.0"?><TrainingCenterDatabase><Activities><Activity Sport="Running"><Id>${new Date().toISOString()}</Id><Lap><TotalTimeSeconds>1800</TotalTimeSeconds><DistanceMeters>4000</DistanceMeters><Calories>200</Calories></Lap></Activity></Activities></TrainingCenterDatabase>`);
 
 await page.goto('http://localhost:5173/');
-await page.getByText('Nothing logged for this day yet.').waitFor({ timeout: 20000 });
+await page.getByRole('button', { name: /^Add food to / }).waitFor({ timeout: 20000 });
 await tab('Train');
 await page.getByText('Start here').waitFor();
 check('Free plan sees the start card with add buttons', true);
@@ -57,7 +57,7 @@ await page.screenshot({ path: 'shots/plan-report-planned.png', fullPage: true })
 // goal uses the planned estimate before the workout
 await tab('Today');
 await page.waitForTimeout(300);
-check('Today goal includes the planned estimate (2000 + 280)', /\/ 2280 kcal/.test(await body()) && /Includes \+280 kcal for training today/.test(await body()));
+check('Today goal includes the planned estimate (2000 + 280)', /GOAL 2280 KCAL/.test(await body()) && /includes \+280 kcal for training today/.test(await body()));
 
 // import a shorter real workout
 await tab('Train');
@@ -72,7 +72,7 @@ check('Planned versus done line', /Planned 60 min \(about 560 kcal\) · Done 30 
 await page.screenshot({ path: 'shots/plan-report-partial.png', fullPage: true });
 await tab('Today');
 await page.waitForTimeout(300);
-check('Goal now follows the real workout (2000 + 100)', /\/ 2100 kcal/.test(await body()));
+check('Goal now follows the real workout (2000 + 100)', /GOAL 2100 KCAL/.test(await body()));
 
 // survives reload, and removal works
 await page.reload();

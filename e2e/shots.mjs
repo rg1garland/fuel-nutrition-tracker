@@ -4,7 +4,7 @@ mkdirSync('shots', { recursive: true });
 for (const scheme of ['light', 'dark']) {
   const { page, tab, finish } = await start({ width: 390, height: 844 }, scheme);
   await page.goto('http://localhost:5173/');
-  await page.getByText('Nothing logged for this day yet.').waitFor({ timeout: 20000 });
+  await page.getByRole('button', { name: /^Add food to / }).waitFor({ timeout: 20000 });
   await tab('Add food');
   await page.getByLabel('Search foods').fill('oats');
   await page.getByRole('button', { name: 'Search', exact: true }).click();

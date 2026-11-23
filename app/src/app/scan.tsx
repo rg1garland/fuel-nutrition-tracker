@@ -1,5 +1,5 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -10,6 +10,8 @@ import { useColors } from '../ui/theme';
 
 export default function Scan() {
   const router = useRouter();
+  const { slot, date } = useLocalSearchParams<{ slot?: string; date?: string }>();
+  const carry = { ...(slot ? { slot: String(slot) } : {}), ...(date ? { date: String(date) } : {}) };
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const upsertFood = useStore((s) => s.upsertFood);
@@ -40,7 +42,7 @@ export default function Scan() {
       const food = await lookupBarcode(code);
       if (food) {
         upsertFood(food);
-        router.replace({ pathname: '/food/[id]', params: { id: food.id } });
+        router.replace({ pathname: '/food/[id]', params: { id: food.id, ...carry } });
         return;
       }
       setMissing(code);
@@ -77,7 +79,7 @@ export default function Scan() {
         {missing ? (
           <Card>
             <Body>{`No product found for ${missing}.`}</Body>
-            <Btn label="Create a custom food" onPress={() => router.replace({ pathname: '/food/new', params: { barcode: missing } })} />
+            <Btn label="Create a custom food" onPress={() => router.replace({ pathname: '/food/new', params: { barcode: missing, ...carry } })} />
             <Btn label="Scan again" variant="secondary" onPress={() => { setMissing(null); busy.current = false; }} />
           </Card>
         ) : (

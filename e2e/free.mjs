@@ -5,7 +5,7 @@ const { page, check, tab, finish } = await start({ width: 390, height: 844 }, 'l
 const body = () => page.locator('body').innerText();
 
 await page.goto('http://localhost:5173/');
-await page.getByText('Nothing logged for this day yet.').waitFor({ timeout: 20000 });
+await page.getByRole('button', { name: /^Add food to / }).waitFor({ timeout: 20000 });
 
 // settings: US by default, switch converts what is typed
 await tab('Settings');

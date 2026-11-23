@@ -7,7 +7,7 @@ const pw1 = 'first-password-123';
 const pw2 = 'second-password-456';
 
 await page.goto('http://localhost:5173/');
-await page.getByText('Nothing logged for this day yet.').waitFor({ timeout: 20000 });
+await page.getByRole('button', { name: /^Add food to / }).waitFor({ timeout: 20000 });
 
 // log something locally before having an account
 await tab('Add food');
@@ -42,7 +42,7 @@ check('AI report toggle is locked on Free', await page.getByRole('checkbox', { n
 // a second device (fresh context) signs in and receives the banana
 const second = await start();
 await second.page.goto('http://localhost:5173/');
-await second.page.getByText('Nothing logged for this day yet.').waitFor({ timeout: 20000 });
+await second.page.getByRole('button', { name: /^Add food to / }).waitFor({ timeout: 20000 });
 await second.tab('Settings');
 await second.page.getByLabel('Email').fill(email);
 await second.page.getByLabel('Password', { exact: true }).fill(pw1);

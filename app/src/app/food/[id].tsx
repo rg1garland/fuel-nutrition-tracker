@@ -10,7 +10,7 @@ import { useStore } from '../../store';
 import { Body, Btn, Card, Chip, ChipRow, Field, Heading, Muted, Row, Screen, Title } from '../../ui/components';
 
 export default function FoodDetail() {
-  const { id, entry: entryId } = useLocalSearchParams<{ id: string; entry?: string }>();
+  const { id, entry: entryId, slot: slotParam, date } = useLocalSearchParams<{ id: string; entry?: string; slot?: string; date?: string }>();
   const router = useRouter();
   const { foods, entries, favorites, logFood, updateEntry, removeEntry, toggleFavorite } = useStore();
   const food = foods[String(id)];
@@ -18,7 +18,7 @@ export default function FoodDetail() {
 
   const system = useUnits((s) => s.system);
   const [amount, setAmount] = useState(String(massFromGrams(existing?.grams ?? food?.servings[1]?.grams ?? 100, system)));
-  const [slot, setSlot] = useState<MealSlot>(existing?.slot ?? slotForHour(new Date().getHours()));
+  const [slot, setSlot] = useState<MealSlot>(existing?.slot ?? ((MEAL_SLOTS as readonly string[]).includes(String(slotParam)) ? (slotParam as MealSlot) : slotForHour(new Date().getHours())));
 
   if (!food) return <Screen><Body>That food is not saved on this device.</Body><Btn label="Back" onPress={() => router.back()} /></Screen>;
 
@@ -31,7 +31,7 @@ export default function FoodDetail() {
   const save = () => {
     if (!valid) return;
     if (existing) updateEntry(existing.id, { grams: g, slot });
-    else logFood({ foodId: food.id, grams: g, slot });
+    else logFood({ foodId: food.id, grams: g, slot, ...(date ? { date: String(date) } : {}) });
     router.dismissTo('/');
   };
 

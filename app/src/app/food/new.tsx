@@ -12,7 +12,7 @@ const FIELDS = [
 ] as const;
 
 export default function NewFood() {
-  const { barcode } = useLocalSearchParams<{ barcode?: string }>();
+  const { barcode, slot, date } = useLocalSearchParams<{ barcode?: string; slot?: string; date?: string }>();
   const router = useRouter();
   const upsertFood = useStore((s) => s.upsertFood);
   const [name, setName] = useState('');
@@ -38,7 +38,7 @@ export default function NewFood() {
       id, source: 'custom', name: name.trim(), ...(barcode ? { barcode: String(barcode) } : {}),
       servings: [{ label: '100 g', grams: 100 }, { label: `1 serving (${size} g)`, grams: size }], per100g,
     });
-    router.replace({ pathname: '/food/[id]', params: { id } });
+    router.replace({ pathname: '/food/[id]', params: { id, ...(slot ? { slot: String(slot) } : {}), ...(date ? { date: String(date) } : {}) } });
   }
 
   return (

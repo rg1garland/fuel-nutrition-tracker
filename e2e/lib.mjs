@@ -25,7 +25,14 @@ export async function start(viewport = { width: 390, height: 844 }, colorScheme 
   page.on('pageerror', (e) => errors.push(e.message));
   const results = [];
   const check = (name, ok, detail = '') => { results.push(ok); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? ' -> ' + detail : ''}`); };
-  const tab = (name) => page.getByRole('tab', { name }).or(page.getByRole('link', { name })).first().click();
+  const rawTab = (name) => page.getByRole('tab', { name }).or(page.getByRole('link', { name })).first().click();
+  // Adding food now starts from the Today screen's single Add button.
+  const tab = async (name) => {
+    if (name === 'Add food') {
+      await rawTab('Today');
+      await page.getByRole('button', { name: /^Add food to / }).click();
+    } else await rawTab(name);
+  };
   const finish = async () => {
     check('No browser errors', errors.length === 0, errors.join(' | '));
     await browser.close();
