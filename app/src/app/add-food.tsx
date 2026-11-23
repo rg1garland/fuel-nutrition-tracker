@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { nutrientsForGrams, sumNutrients, dateKey } from '../core/calc';
 import { MEAL_SLOTS, type Food, type MealSlot } from '../core/types';
 import { fmt, prettyDate, slotForHour, SLOT_LABEL } from '../lib/format';
-import { checkConnection, FoodApiError, lookupBarcode, searchFoods, serverHost } from '../lib/foodApi';
+import { checkConnection, FoodApiError, lookupBarcode, serverHost } from '../lib/foodApi';
 import { useStore } from '../store';
 import { Body, Btn, Card, Chip, ChipRow, Field, Heading, Muted, Row, Screen } from '../ui/components';
 import { useColors } from '../ui/theme';
@@ -28,7 +28,6 @@ export default function AddFood() {
   const { foods, favorites, entries, meals, upsertFood, logMeal, deleteMeal } = useStore();
   const [query, setQuery] = useState('');
   const [barcode, setBarcode] = useState('');
-  const [results, setResults] = useState<Food[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
@@ -50,23 +49,11 @@ export default function AddFood() {
     router.push({ pathname: '/food/[id]', params: { id: f.id, slot, date } });
   };
 
-  async function runSearch() {
+  function runSearch() {
     const q = query.trim();
     if (q.length < 2) return setMessage('Type at least 2 characters.');
-    setBusy(true);
     setMessage(null);
-    const mine = Object.values(foods).filter((f) => f.source === 'custom' && f.name.toLowerCase().includes(q.toLowerCase()));
-    try {
-      const r = await searchFoods(q);
-      setResults([...mine, ...r.foods]);
-      if (r.foods.length === 0 && mine.length === 0) setMessage('No matches. Try a simpler word, or create a custom food.');
-      else if (r.partial) setMessage('One food database did not answer, so some results may be missing.');
-    } catch (e) {
-      setResults(mine);
-      setMessage(e instanceof FoodApiError ? e.message : 'Search failed.');
-    } finally {
-      setBusy(false);
-    }
+    router.push({ pathname: '/search-results', params: { q, slot, date } });
   }
 
   async function runCheck() {
@@ -109,8 +96,8 @@ export default function AddFood() {
 
       <Card>
         <Heading>Search foods</Heading>
-        <Field label="Search foods" value={query} onChangeText={(t) => { setQuery(t); if (!t.trim()) { setResults(null); setMessage(null); } }} onSubmitEditing={runSearch} placeholder="Banana, oats, greek yogurt" returnKeyType="search" />
-        <Btn label={busy ? 'Searching…' : 'Search'} onPress={runSearch} disabled={busy} />
+        <Field label="Search foods" value={query} onChangeText={(t) => { setQuery(t); setMessage(null); }} onSubmitEditing={runSearch} placeholder="Banana, oats, greek yogurt" returnKeyType="search" />
+        <Btn label="Search" onPress={runSearch} />
       </Card>
 
       <Card>
@@ -122,13 +109,7 @@ export default function AddFood() {
 
       {message ? <Text style={{ color: colors.muted }} role="status">{message}</Text> : null}
 
-      {results ? (
-        <Card>
-          <Heading>Results</Heading>
-          {results.map((f) => <FoodRow key={f.id} food={f} onPress={() => open(f)} />)}
-        </Card>
-      ) : (
-        <>
+      <>
           {meals.length > 0 ? (
             <Card>
               <Heading>Saved meals</Heading>
@@ -159,8 +140,7 @@ export default function AddFood() {
               {recentFoods.map((f) => <FoodRow key={f.id} food={f} onPress={() => open(f)} />)}
             </Card>
           ) : null}
-        </>
-      )}
+      </>
 
       <Btn label="Create a custom food" variant="secondary" onPress={() => router.push({ pathname: '/food/new', params: { slot, date } })} />
       <Btn label="New saved meal" variant="secondary" onPress={() => router.push('/meal/new')} />

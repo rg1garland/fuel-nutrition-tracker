@@ -36,8 +36,9 @@ export default function RootLayout() {
     <>
       <StatusBar style="light" />
       <Stack screenOptions={{ headerBackTitle: 'Back', headerTintColor: colors.onChrome, headerStyle: { backgroundColor: colors.chrome }, headerTitleStyle: { color: colors.onChrome }, contentStyle: { backgroundColor: colors.bg } }}>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Back' }} />
         <Stack.Screen name="add-food" options={{ title: 'Add food' }} />
+        <Stack.Screen name="search-results" options={{ title: 'Search results' }} />
         <Stack.Screen name="food/[id]" options={{ title: 'Food' }} />
         <Stack.Screen name="food/new" options={{ title: 'Custom food' }} />
         <Stack.Screen name="meal/new" options={{ title: 'New meal' }} />

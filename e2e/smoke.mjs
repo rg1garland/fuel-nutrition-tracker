@@ -10,6 +10,8 @@ check('Empty Today shows the first-food prompt', true);
 await tab('Add food');
 await page.getByLabel('Search foods').fill('oats');
 await page.getByRole('button', { name: 'Search', exact: true }).click();
+await page.getByRole('button', { name: /Open Oats, Rolled/ }).waitFor();
+check('Search opens its own results screen', /search-results/.test(page.url()) && /Results for "oats"/.test(await body()) && /foods? found/.test(await body()));
 await page.getByRole('button', { name: /Open Oats, Rolled/ }).click();
 await page.getByText('Nutrition for this amount').waitFor();
 await page.getByLabel('Grams').fill('50');
