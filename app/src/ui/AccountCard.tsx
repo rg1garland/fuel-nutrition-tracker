@@ -12,7 +12,7 @@ const message = (e: unknown) => (e instanceof ApiError || e instanceof Error ? e
 export function AccountCard() {
   const router = useRouter();
   const plan = usePlan();
-  const { ready, token, email: signedInEmail, syncing, lastSynced, error, signIn, signUp, signOut, deleteAccount, syncNow } = useAccount();
+  const { ready, token, email: signedInEmail, syncing, lastSynced, error, otherOwner, signIn, signUp, signOut, deleteAccount, syncNow, resolveOwner } = useAccount();
   const [mode, setMode] = useState<'in' | 'up' | 'forgot'>('in');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -36,6 +36,20 @@ export function AccountCard() {
   }
 
   if (!ready) return <Card><Muted>Loading account…</Muted></Card>;
+
+  if (token && otherOwner) {
+    return (
+      <Card>
+        <Heading>Whose data is this?</Heading>
+        <Muted>{`You are signed in as ${signedInEmail ?? ''}, but the food log on this device was made with a different account. Nothing has been synced yet.`}</Muted>
+        <Btn label="Remove it and use my account" onPress={() => run(() => resolveOwner('clear'))} disabled={busy} />
+        <Muted>Removes the other log, including its grocery list, from this device. Anything already synced stays in the other account.</Muted>
+        <Btn label="Add it to my account" variant="secondary" onPress={() => run(() => resolveOwner('merge'))} disabled={busy} />
+        <Btn label="Sign out" variant="secondary" onPress={() => run(signOut)} disabled={busy} />
+        {msg ? <Muted>{msg}</Muted> : null}
+      </Card>
+    );
+  }
 
   if (token) {
     return (

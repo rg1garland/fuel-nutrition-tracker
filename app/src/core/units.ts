@@ -43,6 +43,21 @@ export function fmtMass(g: number, sys: UnitSystem): string {
   return `${v} ${massUnit(sys)}`;
 }
 
+export const ML_PER_FLOZ = 29.5735295625;
+
+/** A food amount is grams, or millilitres when the food is measured by volume (`basis` is "ml"). */
+type Basis = 'ml' | undefined;
+export const amountUnit = (sys: UnitSystem, basis: Basis) => (basis === 'ml' ? (sys === 'us' ? 'fl oz' : 'ml') : massUnit(sys));
+export const amountName = (sys: UnitSystem, basis: Basis) => (basis === 'ml' ? (sys === 'us' ? 'Fluid ounces' : 'Milliliters') : sys === 'us' ? 'Ounces' : 'Grams');
+export const amountShown = (n: number, sys: UnitSystem, basis: Basis) => (basis === 'ml' && sys === 'us' ? round(n / ML_PER_FLOZ, 2) : massFromGrams(n, basis === 'ml' ? 'metric' : sys));
+export const amountStored = (n: number, sys: UnitSystem, basis: Basis) => (basis === 'ml' ? (sys === 'us' ? n * ML_PER_FLOZ : n) : massToGrams(n, sys));
+
+export function fmtAmount(n: number, sys: UnitSystem, basis: Basis): string {
+  if (basis !== 'ml') return fmtMass(n, sys);
+  const oz = n / ML_PER_FLOZ;
+  return `${sys === 'us' ? round(oz, oz >= 10 ? 1 : 2) : Math.round(n)} ${amountUnit(sys, basis)}`;
+}
+
 export function fmtDistance(m: number, sys: UnitSystem): string {
   return sys === 'us' ? `${(m / M_PER_MI).toFixed(1)} mi` : `${(m / 1000).toFixed(1)} km`;
 }

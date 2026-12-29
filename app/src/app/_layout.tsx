@@ -2,12 +2,15 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
-import { useHydrated } from '../store';
+import { useHydrated, useStorageProblem } from '../store';
+import { useDayView } from '../lib/dayView';
 import { useWidgetSync } from '../lib/widgetSync';
 import { startAutoSync, useAccount } from '../sync';
+import { RecoveryScreen } from '../ui/RecoveryScreen';
+import { UndoBar } from '../ui/UndoBar';
 import { useColors } from '../ui/theme';
 
-/** Restores the sign-in, syncs on start and whenever the app returns to the foreground. */
+/** Restores the sign-in, then syncs and catches up with the clock on start and whenever the app returns to the foreground. */
 function useAccountBoot(enabled: boolean) {
   useEffect(() => {
     if (!enabled) return;
@@ -15,6 +18,7 @@ function useAccountBoot(enabled: boolean) {
     void useAccount.getState().init().then(() => useAccount.getState().syncNow());
     const sub = AppState.addEventListener('change', (st) => {
       if (st === 'active') {
+        useDayView.getState().refresh();
         void useAccount.getState().refreshPlan();
         void useAccount.getState().syncNow();
       }
@@ -29,9 +33,10 @@ function useAccountBoot(enabled: boolean) {
 export default function RootLayout() {
   const colors = useColors();
   const ready = useHydrated();
+  const problem = useStorageProblem((s) => s.problem);
   useAccountBoot(ready);
   useWidgetSync(ready);
-  if (!ready) return null;
+  if (!ready) return problem ? <RecoveryScreen problem={problem} /> : null;
   return (
     <>
       <StatusBar style="light" />
@@ -48,6 +53,7 @@ export default function RootLayout() {
         <Stack.Screen name="reset" options={{ title: 'Reset password' }} />
         <Stack.Screen name="scan" options={{ title: 'Scan barcode', presentation: 'modal', headerShown: false }} />
       </Stack>
+      <UndoBar />
     </>
   );
 }

@@ -23,6 +23,7 @@ export interface SyncDeps {
 export type SyncResult = { status: 'synced'; version: number; changedLocal: boolean } | { status: 'busy' };
 
 const MAX_ATTEMPTS = 4;
+const CONFLICT = 'Could not finish syncing because another device kept changing the data. Try again.';
 
 /**
  * Pull, merge three ways, push. A conflicting write by another device is retried from the top.
@@ -35,7 +36,7 @@ export async function syncOnce(deps: SyncDeps): Promise<SyncResult> {
     const local = deps.getLocal();
     const remote = await deps.api.get();
     const remoteData = remote.data == null ? null : normalizeSync(remote.data);
-    const merged = remoteData ? mergeSync(local, remoteData, base?.data ?? EMPTY_SYNC) : local;
+    const merged = remoteData ? mergeSync(local, remoteData, base ? normalizeSync(base.data) : EMPTY_SYNC) : local;
 
     let version = remote.version;
     if (!remoteData || !deepEqual(merged, remoteData)) {
@@ -58,5 +59,15 @@ export async function syncOnce(deps: SyncDeps): Promise<SyncResult> {
     await deps.saveBase({ version, data: merged });
     return { status: 'synced', version, changedLocal };
   }
-  throw new Error('Could not finish syncing because another device kept changing the data. Try again.');
+  throw new Error(CONFLICT);
+}
+
+/** Replaces the account's copy with nothing, on purpose. Other devices then drop what they had synced. Throws, changing nothing here, when the server cannot be reached. */
+export async function wipeRemote(api: SyncApi): Promise<BaseRecord> {
+  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+    const remote = await api.get();
+    const res = await api.put(remote.version, EMPTY_SYNC);
+    if (res.ok) return { version: res.version, data: EMPTY_SYNC };
+  }
+  throw new Error(CONFLICT);
 }

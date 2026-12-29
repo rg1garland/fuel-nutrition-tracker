@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "tsx --env-file-if-exists=.env src/index.ts",
+    "reports": "tsx --env-file-if-exists=.env src/reports-cli.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },

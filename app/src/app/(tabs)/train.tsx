@@ -5,6 +5,7 @@ import { RacesCard } from '../../ui/RacesCard';
 import { RecoveryCard } from '../../ui/RecoveryCard';
 import { Btn, Card, Heading, Muted, Screen } from '../../ui/components';
 import { TrainingLog } from '../../ui/TrainingLog';
+import { WeekBoard } from '../../ui/WeekBoard';
 import { WeekCard } from '../../ui/WeekCard';
 import { todayKey } from '../../ui/trainShared';
 import { useStore } from '../../store';
@@ -28,6 +29,7 @@ export default function Train() {
       <FuelCard />
       <RacesCard />
       <WeekCard date={today} today={today} />
+      <WeekBoard editable />
       <TrainingLog />
     </Screen>
   );

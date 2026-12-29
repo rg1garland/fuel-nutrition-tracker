@@ -79,4 +79,8 @@ describe('normalizeSync', () => {
     expect(normalizeSync({ entries: 'nope', foods: 3 })).toEqual(EMPTY_SYNC);
     expect(normalizeSync({ targets: { calories: 1800 } }).targets).toEqual({ calories: 1800, protein: 100, carbs: 250, fat: 67 });
   });
+  it('ignores device-only grocery lists in account snapshots', () => {
+    const snapshot = normalizeSync({ ...EMPTY_SYNC, groceryItems: [{ id: 'item', product: { id: 'food', name: 'Oats' } }] });
+    expect(snapshot).not.toHaveProperty('groceryItems');
+  });
 });

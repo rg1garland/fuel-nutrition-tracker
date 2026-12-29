@@ -1,14 +1,16 @@
 import type { Profile } from './dailyValues';
 import type { NutrientKey } from './nutrients';
+import { freezeEntries, pruneSnapshots, type Snapshots } from './snapshots';
 import type { Food, LogEntry, Meal, Targets } from './types';
 import { isValidRace, type Race } from './races';
 import { isValidCheckIn, type CheckIn } from './recovery';
 import { isValidSession, type PlannedSession } from './trainingPlan';
 import type { Workout } from './workouts';
 
-/** Everything that follows a person from device to device. Theme choice is deliberately not included. */
+/** Account-synced app data; grocery lists and cart selections deliberately remain on-device only. */
 export interface SyncData {
   foods: Record<string, Food>;
+  foodSnapshots: Snapshots;
   entries: LogEntry[];
   meals: Meal[];
   favorites: string[];
@@ -21,7 +23,7 @@ export interface SyncData {
   checkIns: CheckIn[];
 }
 
-export const EMPTY_SYNC: SyncData = { foods: {}, entries: [], meals: [], favorites: [], targets: { calories: 2000, protein: 100, carbs: 250, fat: 67 }, profile: null, priorityNutrients: [], workouts: [], trainingPlan: [], races: [], checkIns: [] };
+export const EMPTY_SYNC: SyncData = { foods: {}, foodSnapshots: {}, entries: [], meals: [], favorites: [], targets: { calories: 2000, protein: 100, carbs: 250, fat: 67 }, profile: null, priorityNutrients: [], workouts: [], trainingPlan: [], races: [], checkIns: [] };
 
 export function deepEqual(a: unknown, b: unknown): boolean {
   if (a === b) return true;
@@ -83,9 +85,12 @@ function mergeRecord<T>(local: Record<string, T>, remote: Record<string, T>, bas
 }
 
 export function mergeSync(local: SyncData, remote: SyncData, base: SyncData): SyncData {
+  const entries = mergeById(local.entries, remote.entries, base.entries);
   return {
     foods: mergeRecord(local.foods, remote.foods, base.foods),
-    entries: mergeById(local.entries, remote.entries, base.entries),
+    // Snapshots never change, so both sides are simply added together and the unused ones dropped.
+    foodSnapshots: pruneSnapshots(entries, { ...remote.foodSnapshots, ...local.foodSnapshots }),
+    entries,
     meals: mergeById(local.meals, remote.meals, base.meals),
     favorites: mergeSet(local.favorites, remote.favorites, base.favorites),
     targets: merge3(local.targets, remote.targets, base.targets) as Targets,
@@ -101,9 +106,12 @@ export function mergeSync(local: SyncData, remote: SyncData, base: SyncData): Sy
 /** Accepts whatever the server sends back and fills anything missing, so an old or partial snapshot cannot crash the app. */
 export function normalizeSync(raw: unknown): SyncData {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Partial<SyncData>;
+  const foods = r.foods && typeof r.foods === 'object' ? r.foods : {};
+  const saved = r.foodSnapshots && typeof r.foodSnapshots === 'object' ? r.foodSnapshots : {};
   return {
-    foods: r.foods && typeof r.foods === 'object' ? r.foods : {},
-    entries: Array.isArray(r.entries) ? r.entries : [],
+    foods,
+    // A copy made before snapshots existed is brought up to date here, the same way the device's own data is.
+    ...freezeEntries(Array.isArray(r.entries) ? r.entries : [], foods, saved),
     meals: Array.isArray(r.meals) ? r.meals : [],
     favorites: Array.isArray(r.favorites) ? r.favorites : [],
     targets: r.targets && typeof r.targets === 'object' ? { ...EMPTY_SYNC.targets, ...r.targets } : EMPTY_SYNC.targets,

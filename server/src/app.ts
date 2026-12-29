@@ -1,7 +1,8 @@
 import { AccountError, Accounts } from './accounts.js';
 import { applyStripeEvent, type Billing } from './billing.js';
-import type { FoodService } from './foods.js';
+import { UpstreamError, type FoodService } from './foods.js';
 import type { Mailer } from './mailer.js';
+import { Reports } from './reports.js';
 import { POLICY_VERSION } from './policy.js';
 import { createRateLimiter } from './ratelimit.js';
 
@@ -14,6 +15,8 @@ export interface AppDeps {
   appUrl: string;
   /** Origins allowed to call the API from a browser. Use ['*'] only in development. */
   allowedOrigins: string[];
+  /** Optional: where "Report a problem" reports are kept. Without it the endpoint is off. */
+  reports?: Reports;
   now?: () => number;
 }
 
@@ -39,6 +42,7 @@ async function readJson(req: Request, limit: number): Promise<Record<string, unk
 export function createHandler(deps: AppDeps) {
   const { accounts } = deps;
   const authLimit = createRateLimiter(10, 15 * 60_000, deps.now);
+  const reportLimit = createRateLimiter(20, 60 * 60_000, deps.now);
   const bearer = (req: Request) => /^Bearer (.+)$/.exec(req.headers.get('authorization') ?? '')?.[1] ?? null;
   const ipOf = (req: Request) => req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'local';
 
@@ -58,14 +62,26 @@ export function createHandler(deps: AppDeps) {
     const path = url.pathname;
     const m = req.method;
     try {
-      if (m === 'GET' && path === '/health') return reply({ ok: true, usda: deps.foods.usdaEnabled });
+      if (m === 'GET' && path === '/health') {
+        return reply({ ok: true, service: 'fuel', usda: deps.foods.usdaEnabled, databases: await deps.foods.health() });
+      }
 
       // ---- foods (no account needed)
       if (m === 'GET' && path === '/api/foods/search') {
         const q = (url.searchParams.get('q') ?? '').trim();
         if (q.length < 2 || q.length > 100) return reply({ error: 'Type at least 2 characters.' }, 400);
+        if (url.searchParams.get('quick') === '1') return reply({ foods: deps.foods.suggest(q), partial: false });
         return reply(await deps.foods.search(q));
       }
+      if (m === 'POST' && path === '/api/foods/report') {
+        if (!deps.reports) return reply({ error: 'Reports are not set up.' }, 404);
+        if (!reportLimit.allow(ipOf(req))) return reply({ error: 'Too many reports. Try again later.' }, 429);
+        const b = await readJson(req, 2_000);
+        const ok = deps.reports.add(b.foodId, b.reason, b.note, (deps.now ?? Date.now)());
+        return ok ? reply({ ok: true }) : reply({ error: 'That report was not valid.' }, 400);
+      }
+      const pt = /^\/api\/foods\/usda\/(\d{1,9})\/portions$/.exec(path);
+      if (m === 'GET' && pt) return reply({ servings: await deps.foods.portions(pt[1]) });
       const bc = /^\/api\/foods\/barcode\/(\d+)$/.exec(path);
       if (m === 'GET' && bc) {
         if (bc[1].length < 8 || bc[1].length > 14) return reply({ error: 'Barcodes have 8 to 14 digits.' }, 400);
@@ -176,6 +192,7 @@ export function createHandler(deps: AppDeps) {
       return reply({ error: 'Not found.' }, 404);
     } catch (e) {
       if (e instanceof AccountError) return reply({ error: e.message }, STATUS[e.code]);
+      if (e instanceof UpstreamError) return reply({ error: 'A food database did not answer. Try again in a moment.' }, 503);
       return reply({ error: 'Something went wrong. Try again.' }, 500);
     }
   };

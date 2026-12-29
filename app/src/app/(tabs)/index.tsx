@@ -1,22 +1,25 @@
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { addDays, dateKey, dayTotals, entriesForDate, groupBySlot, percentOf, resolveEntries } from '../../core/calc';
+import { addDays, dateKey, dayTotals, entriesForDate, groupBySlot, nutrientCoverage, percentOf, resolveEntries } from '../../core/calc';
 import { dailyValues } from '../../core/dailyValues';
 import { ENERGY_KINDS, ENERGY_LABEL, estimateExpenditure, fraction, remainingKcal, type EnergyKind } from '../../core/energy';
 import { trainingKcalForGoal } from '../../core/trainingPlan';
 import { NUTRIENT_BY_KEY } from '../../core/nutrients';
 import { visibleMicroKeys } from '../../core/plans';
-import { MEAL_SLOTS } from '../../core/types';
-import { fmtMass } from '../../core/units';
+import { MEAL_SLOTS, type MealSlot } from '../../core/types';
 import { fmt, prettyDate, SLOT_LABEL } from '../../lib/format';
 import { isDayLocked, useDayView } from '../../lib/dayView';
+import { amountText } from '../../lib/quickLog';
+import { offerUndo } from '../../lib/undo';
 import { useUnits } from '../../lib/units';
 import { useDayTargets } from '../../lib/dayTargets';
 import { usePlan } from '../../lib/plan';
 import { useStore } from '../../store';
-import { Bar, Body, Btn, Card, Chip, ChipRow, Heading, Muted, Row, Screen } from '../../ui/components';
-import { Ring, RingWithCaption } from '../../ui/Rings';
+import { Bar, Body, Btn, Card, Heading, Muted, Row, Screen } from '../../ui/components';
+import { Ring, RingRow, RingWithCaption } from '../../ui/Rings';
+import { DragHandle, DropTarget } from '../../ui/DragRow';
+import { RaceReminder } from '../../ui/RaceReminder';
 import { useColors } from '../../ui/theme';
 
 const PAGES = ['Energy summary', 'Macro summary'] as const;
@@ -35,9 +38,8 @@ export default function Today() {
   const router = useRouter();
   const colors = useColors();
   const plan = usePlan();
-  const { entries, foods, profile, priorityNutrients, workouts, trainingPlan, updateEntry } = useStore();
+  const { entries, foods, foodSnapshots, profile, priorityNutrients, workouts, trainingPlan, updateEntry, copyMeal, removeEntries } = useStore();
   const system = useUnits((s) => s.system);
-  const [moving, setMoving] = useState<string | null>(null);
   const [page, setPage] = useState(0);
   // Meals open on their own once they have food; a tap on the row overrides that.
   const [open, setOpen] = useState<Record<string, boolean>>({});
@@ -50,10 +52,16 @@ export default function Today() {
   const setSelected = useDayView((s) => s.setSelected);
   const unlock = useDayView((s) => s.unlock);
   const locked = isDayLocked(date, unlockedDate, todayKey);
-  const goTo = (d: string) => { setDate(d); setMoving(null); setOpen({}); };
+  const goTo = (d: string) => { setDate(d); setOpen({}); };
 
   const { targets, extraKcal } = useDayTargets(date);
-  const resolved = useMemo(() => resolveEntries(entriesForDate(entries, date), foods), [entries, foods, date]);
+  const resolved = useMemo(() => resolveEntries(entriesForDate(entries, date), foods, foodSnapshots), [entries, foods, foodSnapshots, date]);
+  const before = addDays(date, -1);
+  const groupsBefore = useMemo(() => groupBySlot(resolveEntries(entriesForDate(entries, before), foods, foodSnapshots)), [entries, foods, foodSnapshots, before]);
+  const copy = (slot: MealSlot) => {
+    const ids = copyMeal(before, date, slot).map((e) => e.id);
+    if (ids.length) offerUndo(`Added ${ids.length} ${ids.length === 1 ? 'food' : 'foods'} to ${SLOT_LABEL[slot]}.`, () => removeEntries(ids));
+  };
   const totals = useMemo(() => dayTotals(resolved), [resolved]);
   const groups = useMemo(() => groupBySlot(resolved), [resolved]);
   const dv = useMemo(() => dailyValues(targets, profile), [targets, profile]);
@@ -66,11 +74,13 @@ export default function Today() {
 
   return (
     <Screen>
+      <RaceReminder />
       <Row>
         <Arrow label="Previous day" glyph="‹" onPress={() => goTo(addDays(date, -1))} />
         <Heading>{prettyDate(date, todayKey)}</Heading>
         <Arrow label="Next day" glyph="›" onPress={() => goTo(addDays(date, 1))} />
       </Row>
+      <Btn label="Grocery list" variant="secondary" onPress={() => router.push('/grocery')} />
 
       <Card>
         <Row>
@@ -80,7 +90,7 @@ export default function Today() {
 
         {page === 0 ? (
           <>
-            <View style={{ flexDirection: 'row', gap: 4, paddingVertical: 6 }}>
+            <RingRow>
               <RingWithCaption caption="Consumed">
                 <Ring label={`Consumed ${fmt(consumed)} kcal`} value={fmt(consumed)} unit="kcal" segments={[{ fraction: fraction(consumed, targets.calories), color: colors.calories }]} />
               </RingWithCaption>
@@ -92,15 +102,15 @@ export default function Today() {
                   segments={spent ? ENERGY_KINDS.map((k) => ({ fraction: spent[k] / spent.total, color: kindColor[k] })) : []}
                 />
               </RingWithCaption>
-              <RingWithCaption caption={left >= 0 ? 'Remaining' : 'Over'}>
+              <RingWithCaption caption={left >= 0 ? 'Left of goal' : 'Over goal'}>
                 <Ring
-                  label={left >= 0 ? `Remaining ${left} kcal` : `Over by ${-left} kcal`}
+                  label={left >= 0 ? `Left of goal: ${left} kcal` : `Over goal by ${-left} kcal`}
                   value={String(Math.abs(left))}
                   unit="kcal"
                   segments={[{ fraction: left >= 0 ? fraction(left, targets.calories) : 1, color: left >= 0 ? colors.carbs : colors.danger }]}
                 />
               </RingWithCaption>
-            </View>
+            </RingRow>
             {spent ? (
               <View style={{ gap: 8 }}>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 8 }}>
@@ -122,15 +132,16 @@ export default function Today() {
             {extraKcal > 0 ? <Muted>{`Goal includes +${extraKcal} kcal for training today.`}</Muted> : null}
           </>
         ) : (
-          <View style={{ flexDirection: 'row', gap: 4, paddingVertical: 6 }}>
+          <RingRow>
             {(
+              // An empty day is zero; a day whose foods do not list a macro is unknown.
               [['Protein', 'protein', colors.protein], ['Carbs', 'carbs', colors.carbs], ['Fat', 'fat', colors.fat]] as const
             ).map(([label, key, color]) => (
               <RingWithCaption key={key} caption={label}>
-                <Ring label={`${label} ${fmt(totals[key])} of ${fmt(targets[key])} g`} value={fmt(totals[key])} unit={`of ${fmt(targets[key])} g`} segments={[{ fraction: fraction(totals[key] ?? 0, targets[key]), color }]} />
+                <Ring label={`${label} ${fmt(resolved.length ? totals[key] : 0)} of ${fmt(targets[key])} g`} value={fmt(resolved.length ? totals[key] : 0)} unit={`of ${fmt(targets[key])} g`} segments={[{ fraction: fraction(totals[key] ?? 0, targets[key]), color }]} />
               </RingWithCaption>
             ))}
-          </View>
+          </RingRow>
         )}
 
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
@@ -161,14 +172,15 @@ export default function Today() {
         const expanded = open[slot] ?? groups[slot].length > 0;
         const isSelected = selected === slot && !locked;
         return (
-          <Card key={slot} style={isSelected ? { borderLeftWidth: 4, borderLeftColor: colors.primary } : undefined}>
+          <DropTarget key={slot} onDrop={(entryId) => updateEntry(entryId, { slot })}>
+          <Card style={isSelected ? { borderLeftWidth: 4, borderLeftColor: colors.primary } : undefined}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
               {locked ? null : (
                 <Pressable
                   role="button"
                   accessibilityLabel={`Add to ${SLOT_LABEL[slot]}`}
                   onPress={() => { setSelected(slot); router.push({ pathname: '/add-food', params: { date, slot } }); }}
-                  style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}
+                  style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}
                 >
                   <Text style={{ color: colors.onPrimary, fontSize: 24, lineHeight: 26, fontWeight: '700' }}>+</Text>
                 </Pressable>
@@ -189,36 +201,40 @@ export default function Today() {
               </Pressable>
             </View>
             {expanded && groups[slot].length === 0 ? <Muted>Nothing yet.</Muted> : null}
+            {!locked && (expanded || isSelected) && groups[slot].length === 0 && groupsBefore[slot].length > 0 ? (
+              <Btn
+                label={`Copy ${date === todayKey ? 'yesterday' : 'the day before'}: ${groupsBefore[slot].length} ${groupsBefore[slot].length === 1 ? 'food' : 'foods'}, ${fmt(groupsBefore[slot].reduce((a, r) => a + (r.nutrients.calories ?? 0), 0))} kcal`}
+                name={`Copy ${SLOT_LABEL[slot]} from ${date === todayKey ? 'yesterday' : 'the day before'}`}
+                variant="secondary"
+                onPress={() => copy(slot)}
+              />
+            ) : null}
             {expanded ? groups[slot].map((r) => {
+              const amount = `${amountText(r.entry, r.food.basis, system)}${r.entry.mealName ? ` · ${r.entry.mealName}` : ''}`;
+              const kcalText = `${fmt(r.nutrients.calories)} kcal`;
               const body = (
                 <>
                   <View style={{ flex: 1 }}>
                     <Body>{r.food.name}</Body>
-                    <Muted>{`${fmtMass(r.entry.grams, system)}${r.entry.mealName ? ` · ${r.entry.mealName}` : ''}`}</Muted>
+                    <Muted>{amount}</Muted>
                   </View>
-                  <Muted>{`${fmt(r.nutrients.calories)} kcal`}</Muted>
+                  <Muted>{kcalText}</Muted>
                 </>
               );
               if (locked) return <Row key={r.entry.id}>{body}</Row>;
               return (
                 <View key={r.entry.id} style={{ gap: 6 }}>
-                  <Row label={`Edit ${r.food.name}`} onPress={() => router.push({ pathname: '/food/[id]', params: { id: r.food.id, entry: r.entry.id } })}>{body}</Row>
-                  {moving === r.entry.id ? (
-                    <ChipRow>
-                      {MEAL_SLOTS.filter((x) => x !== slot).map((x) => (
-                        <Chip key={x} label={`To ${SLOT_LABEL[x]}`} selected={false} onPress={() => { updateEntry(r.entry.id, { slot: x }); setMoving(null); }} />
-                      ))}
-                      <Chip label="Cancel" selected={false} onPress={() => setMoving(null)} />
-                    </ChipRow>
-                  ) : (
-                    <Row label={`Move ${r.food.name} to another meal`} onPress={() => setMoving(r.entry.id)}>
-                      <Muted>Move to another meal</Muted>
-                    </Row>
-                  )}
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                    <DragHandle id={r.entry.id} label={`Drag ${r.food.name} to another meal`} />
+                    <View style={{ flex: 1 }}>
+                      <Row label={`Edit ${r.food.name}, ${amount.replaceAll(' · ', ', ')}, ${r.nutrients.calories === undefined ? 'calories not listed' : kcalText}`} hint="Change the amount or the meal, or remove it" onPress={() => router.push({ pathname: '/food/[id]', params: { id: r.food.id, entry: r.entry.id } })}>{body}</Row>
+                    </View>
+                  </View>
                 </View>
               );
             }) : null}
           </Card>
+          </DropTarget>
         );
       })}
 
@@ -229,6 +245,7 @@ export default function Today() {
           const info = NUTRIENT_BY_KEY[k];
           const have = totals[k];
           const pct = percentOf(have, dv[k]);
+          const cover = nutrientCoverage(resolved, k);
           return (
             <View key={k} style={{ gap: 4 }}>
               <Row>
@@ -236,6 +253,7 @@ export default function Today() {
                 <Muted>{have === undefined ? 'not counted' : `${fmt(have)} ${info.unit}${pct === null ? '' : ` · ${pct}%`}`}</Muted>
               </Row>
               {have !== undefined && dv[k] ? <Bar value={have} max={dv[k]!} color={colors.primary} /> : null}
+              {have !== undefined && cover.listed < cover.total ? <Muted>{`From ${cover.listed} of ${cover.total} foods; the ${cover.total - cover.listed === 1 ? 'other does' : 'others do'} not list it.`}</Muted> : null}
             </View>
           );
         })}

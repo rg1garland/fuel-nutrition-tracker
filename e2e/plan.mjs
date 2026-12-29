@@ -1,4 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { start } from './lib.mjs';
 
 mkdirSync('shots', { recursive: true });
@@ -8,7 +10,7 @@ const D = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const wd = (offset) => (((new Date().getDay() + 6) % 7) + offset + 7) % 7;
 const todayIdx = wd(0);
 const email = `plan${Date.now()}@example.com`;
-writeFileSync('/tmp/short.tcx', `<?xml version="1.0"?><TrainingCenterDatabase><Activities><Activity Sport="Running"><Id>${new Date().toISOString()}</Id><Lap><TotalTimeSeconds>1800</TotalTimeSeconds><DistanceMeters>4000</DistanceMeters><Calories>200</Calories></Lap></Activity></Activities></TrainingCenterDatabase>`);
+writeFileSync(join(tmpdir(), 'short.tcx'), `<?xml version="1.0"?><TrainingCenterDatabase><Activities><Activity Sport="Running"><Id>${new Date().toISOString()}</Id><Lap><TotalTimeSeconds>1800</TotalTimeSeconds><DistanceMeters>4000</DistanceMeters><Calories>200</Calories></Lap></Activity></Activities></TrainingCenterDatabase>`);
 
 await page.goto('http://localhost:5173/');
 await page.getByRole('button', { name: /^Add food to / }).waitFor({ timeout: 20000 });
@@ -25,7 +27,7 @@ await page.getByRole('checkbox', { name: /or older/ }).click();
 await page.getByRole('checkbox', { name: /read the privacy policy/ }).click();
 await page.getByRole('button', { name: 'Create account' }).last().click();
 await page.getByText(`Signed in as ${email}`).waitFor({ timeout: 10000 });
-await fetch(`http://localhost:8787/__test/grant?email=${encodeURIComponent(email)}&plan=athlete`);
+await fetch(`http://localhost:8790/__test/grant?email=${encodeURIComponent(email)}&plan=athlete`);
 await page.getByRole('button', { name: 'Refresh my plan' }).click();
 await page.getByText('Athlete plan').first().waitFor({ timeout: 10000 });
 
@@ -63,7 +65,7 @@ check('Today goal includes the planned estimate (2000 + 280)', /GOAL 2280 KCAL/.
 await tab('Train');
 const c = page.waitForEvent('filechooser');
 await page.getByRole('button', { name: 'Import .fit or .tcx file' }).click();
-await (await c).setFiles('/tmp/short.tcx');
+await (await c).setFiles(join(tmpdir(), 'short.tcx'));
 await page.getByText('Added 1 workout.').waitFor();
 await page.waitForTimeout(300);
 t = await body();

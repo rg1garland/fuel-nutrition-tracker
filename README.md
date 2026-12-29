@@ -1,6 +1,6 @@
 # Fuel nutrition tracker
 
-Food and nutrition tracker with barcode scanning, custom foods and meals, macro and micronutrient tracking, personalized daily goals, a training plan with races, recovery estimates and workout food prep, accounts with sync, and (later) a grocery list sent to a store's cart.
+Food and nutrition tracker with barcode scanning, custom foods and meals, macro and micronutrient tracking, personalized daily goals, a training plan with races, recovery estimates and workout food prep, accounts with sync, and an on-device grocery list with a product cart (store integrations later).
 One Expo app (web, iOS, Android) plus a small Node server for accounts, sync, billing and food lookups.
 
 ## Layout
@@ -13,7 +13,7 @@ One Expo app (web, iOS, Android) plus a small Node server for accounts, sync, bi
     cd server && npm install && npm run dev      # optional .env: copy .env.example
     cd app && npm install && npx expo start      # set EXPO_PUBLIC_API_URL to the server address when testing on a phone
 
-See `docs/DEMO.md` for the iPhone steps.
+The server listens on port 8790 by default. See `docs/DEMO.md` for PowerShell and iPhone steps.
 
 ## Checks (from `app/`)
     npx vitest run        # unit tests

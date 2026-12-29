@@ -13,7 +13,7 @@ const makeStyles = (c: Palette) =>
     btn: { borderRadius: 10, paddingVertical: 12, paddingHorizontal: space.lg, alignItems: 'center', justifyContent: 'center', minHeight: 44 },
     btnText: { fontSize: 15, fontWeight: '700' },
     chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-    chip: { borderRadius: 999, borderWidth: 1, paddingVertical: 8, paddingHorizontal: 14, minHeight: 36, justifyContent: 'center' },
+    chip: { borderRadius: 999, borderWidth: 1, paddingVertical: 8, paddingHorizontal: 14, minHeight: 44, justifyContent: 'center' },
     label: { color: c.muted, fontSize: 13, fontWeight: '600' },
     input: { color: c.text, backgroundColor: c.bg, borderWidth: 1, borderColor: c.border, borderRadius: 10, paddingHorizontal: space.md, paddingVertical: 10, fontSize: 16, minHeight: 44 },
     row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md, minHeight: 36 },
@@ -55,14 +55,15 @@ export const Heading = ({ children }: { children: ReactNode }) => <Text role="he
 export const Body = ({ children }: { children: ReactNode }) => <Text style={useThemedStyles(makeStyles).body}>{children}</Text>;
 export const Muted = ({ children }: { children: ReactNode }) => <Text style={useThemedStyles(makeStyles).muted}>{children}</Text>;
 
-export function Btn({ label, onPress, variant = 'primary', disabled }: { label: string; onPress: () => void; variant?: 'primary' | 'secondary' | 'danger'; disabled?: boolean }) {
+/** `name` is what screen readers say when the label is only a symbol. */
+export function Btn({ label, name, onPress, variant = 'primary', disabled }: { label: string; name?: string; onPress: () => void; variant?: 'primary' | 'secondary' | 'danger'; disabled?: boolean }) {
   const s = useThemedStyles(makeStyles);
   const c = useColors();
   const bg = variant === 'primary' ? c.primary : 'transparent';
   const fg = variant === 'primary' ? c.onPrimary : variant === 'danger' ? c.danger : c.primaryDark;
   const border = variant === 'primary' ? c.primary : variant === 'danger' ? c.danger : c.border;
   return (
-    <Pressable role="button" accessibilityLabel={label} disabled={disabled} onPress={onPress} style={[s.btn, { backgroundColor: bg, borderWidth: 1, borderColor: border, opacity: disabled ? 0.5 : 1 }]}>
+    <Pressable role="button" accessibilityLabel={name ?? label} disabled={disabled} onPress={onPress} style={[s.btn, { backgroundColor: bg, borderWidth: 1, borderColor: border, opacity: disabled ? 0.5 : 1 }]}>
       <Text style={[s.btnText, { color: fg }]}>{label}</Text>
     </Pressable>
   );
@@ -117,9 +118,9 @@ export function Bar({ value, max, color }: { value: number; max: number; color: 
   );
 }
 
-export function Row({ children, onPress, label }: { children: ReactNode; onPress?: () => void; label?: string }) {
+export function Row({ children, onPress, label, hint }: { children: ReactNode; onPress?: () => void; label?: string; hint?: string }) {
   const s = useThemedStyles(makeStyles);
-  if (onPress) return <Pressable role="button" accessibilityLabel={label} onPress={onPress} style={s.row}>{children}</Pressable>;
+  if (onPress) return <Pressable role="button" accessibilityLabel={label} accessibilityHint={hint} onPress={onPress} style={[s.row, { minHeight: 44 }]}>{children}</Pressable>;
   return <View style={s.row}>{children}</View>;
 }
 

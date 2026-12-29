@@ -1,12 +1,14 @@
 import { writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { start } from './lib.mjs';
 
 const { page, check, tab, finish } = await start();
 const body = () => page.locator('body').innerText();
 const email = `report${Date.now()}@example.com`;
 const tcx = `<?xml version="1.0"?><TrainingCenterDatabase><Activities><Activity Sport="Running"><Id>${new Date().toISOString()}</Id><Lap><TotalTimeSeconds>1800</TotalTimeSeconds><DistanceMeters>5000</DistanceMeters><Calories>350</Calories></Lap></Activity></Activities></TrainingCenterDatabase>`;
-writeFileSync('/tmp/run.tcx', tcx);
-writeFileSync('/tmp/bad.txt', 'not a workout');
+writeFileSync(join(tmpdir(), 'run.tcx'), tcx);
+writeFileSync(join(tmpdir(), 'bad.txt'), 'not a workout');
 
 await page.goto('http://localhost:5173/');
 await page.getByRole('button', { name: /^Add food to / }).waitFor({ timeout: 20000 });
@@ -23,7 +25,7 @@ await page.getByLabel('Search foods').fill('oats');
 await page.getByRole('button', { name: 'Search', exact: true }).click();
 await page.getByRole('button', { name: /Open Oats, Rolled/ }).click();
 await page.getByLabel('Grams').fill('50');
-await page.getByRole('button', { name: /^Log to / }).click();
+await page.getByRole('button', { name: /^Add to (Breakfast|Lunch|Dinner|Snacks)$/ }).click();
 await page.getByText('Vitamins and minerals').waitFor();
 await tab('Report');
 await page.getByText('Light day so far').waitFor();
@@ -40,7 +42,7 @@ await page.getByRole('checkbox', { name: /or older/ }).click();
 await page.getByRole('checkbox', { name: /read the privacy policy/ }).click();
 await page.getByRole('button', { name: 'Create account' }).last().click();
 await page.getByText(`Signed in as ${email}`).waitFor({ timeout: 10000 });
-await fetch(`http://localhost:8787/__test/grant?email=${encodeURIComponent(email)}&plan=pro`);
+await fetch(`http://localhost:8790/__test/grant?email=${encodeURIComponent(email)}&plan=pro`);
 await page.getByRole('button', { name: 'Refresh my plan' }).click();
 await page.getByText('Pro plan').first().waitFor({ timeout: 10000 });
 await tab('Train');
@@ -49,13 +51,13 @@ check('Import unlocks on Pro', true);
 
 const chooser = page.waitForEvent('filechooser');
 await page.getByRole('button', { name: 'Import .fit or .tcx file' }).click();
-await (await chooser).setFiles('/tmp/bad.txt');
+await (await chooser).setFiles(join(tmpdir(), 'bad.txt'));
 await page.getByText(/Use a .fit or .tcx file/).waitFor();
 check('A wrong file gets a clear message', true);
 
 const chooser2 = page.waitForEvent('filechooser');
 await page.getByRole('button', { name: 'Import .fit or .tcx file' }).click();
-await (await chooser2).setFiles('/tmp/run.tcx');
+await (await chooser2).setFiles(join(tmpdir(), 'run.tcx'));
 await page.getByText('Added 1 workout.').waitFor();
 t = await body();
 check('Workout summary is listed', /Running · 30 min · 5\.0 km · 350 kcal/.test(t));
@@ -66,7 +68,7 @@ await tab('Train');
 
 const chooser3 = page.waitForEvent('filechooser');
 await page.getByRole('button', { name: 'Import .fit or .tcx file' }).click();
-await (await chooser3).setFiles('/tmp/run.tcx');
+await (await chooser3).setFiles(join(tmpdir(), 'run.tcx'));
 await page.getByText('Those workouts were already imported.').waitFor();
 check('Importing the same file again adds nothing', true);
 
@@ -76,6 +78,6 @@ await page.getByText(/Running · 30 min/).waitFor({ timeout: 15000 });
 check('Workouts survive a reload', true);
 
 await page.getByRole('button', { name: 'Remove Running workout' }).click();
-await page.getByText('No workouts in the last two weeks.').waitFor();
+await page.getByText(/Workouts this week: 0 min/).waitFor();
 check('Workout can be removed', true);
 await finish();

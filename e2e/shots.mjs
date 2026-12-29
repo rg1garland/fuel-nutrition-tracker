@@ -13,7 +13,7 @@ for (const scheme of ['light', 'dark']) {
   await page.getByLabel('Grams').fill('60');
   await page.screenshot({ path: `shots/${scheme}-food.png` });
   await page.getByRole('radio', { name: 'Breakfast' }).click();
-  await page.getByRole('button', { name: 'Log to Breakfast' }).click();
+  await page.getByRole('button', { name: 'Add to Breakfast' }).click();
   await page.getByText('Vitamins and minerals').waitFor();
   await page.screenshot({ path: `shots/${scheme}-today.png` });
   await tab('Settings'); await page.waitForTimeout(300);

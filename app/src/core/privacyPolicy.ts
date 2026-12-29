@@ -41,7 +41,8 @@ export const PRIVACY_POLICY: { version: string; draft: boolean; sections: Policy
     {
       heading: 'Who else sees data',
       body: [
-        'Food lookups go through our server to the USDA and Open Food Facts. We send only the search words or barcode.',
+        'Food lookups go through our server to the USDA and Open Food Facts. We send only the search words, the barcode or the food\u2019s database id (to get its serving sizes).',
+        'If you tap "Report a problem" on a food, we store the food\u2019s id, the reason you chose and any note you type, with the time. It is not linked to your account, device or address.',
         'Stripe handles payments; we never see your card number. An email provider sends password-reset emails.',
       ],
     },

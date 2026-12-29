@@ -13,8 +13,8 @@ check('Four meal rows are shown, empty ones collapsed', ['Breakfast', 'Lunch', '
 await page.getByRole('button', { name: 'Select Snacks' }).click();
 check('A meal row opens on tap', (await page.locator('body').innerText()).includes('Nothing yet.'));
 await page.getByRole('button', { name: 'Select Snacks' }).click();
-check('The three energy circles are shown', ['Consumed', 'Expended', 'Remaining'].every((w) => t0.includes(w)) && (await page.getByRole('img', { name: /^Consumed 0 kcal/ }).count()) === 1);
-check('Remaining is the goal minus eaten', /Remaining \d+ kcal/.test(await page.getByRole('img', { name: /^Remaining / }).getAttribute('aria-label')));
+check('The three energy circles are shown', ['Consumed', 'Expended', 'Left of goal'].every((w) => t0.includes(w)) && (await page.getByRole('img', { name: /^Consumed 0 kcal/ }).count()) === 1);
+check('Left of goal is the goal minus eaten', /Left of goal: \d+ kcal/.test(await page.getByRole('img', { name: /^Left of goal/ }).getAttribute('aria-label')));
 check('Expended asks for details when there is no profile', (await page.getByRole('img', { name: /^Expended: add your details/ }).count()) === 1);
 await page.getByRole('button', { name: 'Next summary' }).click();
 check('Summary pager shows macro circles', (await page.getByRole('img', { name: /^Protein / }).count()) === 1);
@@ -52,7 +52,7 @@ await page.getByRole('button', { name: 'Create a custom food' }).click();
 await page.getByLabel('Name', { exact: true }).fill('Lunch wrap');
 await page.getByLabel('Calories (kcal)').last().fill('450');
 await page.getByRole('button', { name: 'Save food' }).click();
-await page.getByRole('button', { name: /^Log to Lunch/ }).click();
+await page.getByRole('button', { name: /^Add to Lunch/ }).click();
 await page.getByText('Vitamins and minerals').waitFor();
 check('Food lands in the meal that was selected', /Lunch wrap/.test(await body()) && (await body()).indexOf('Lunch wrap') > (await body()).indexOf('Lunch'));
 check('That meal is still the selected one', (await addBtn().getAttribute('aria-label')) === 'Add food to Lunch');
@@ -69,7 +69,7 @@ await page.getByRole('button', { name: 'Create a custom food' }).click();
 await page.getByLabel('Name', { exact: true }).fill('Late snack');
 await page.getByLabel('Calories (kcal)').last().fill('120');
 await page.getByRole('button', { name: 'Save food' }).click();
-await page.getByRole('button', { name: /^Log to / }).click();
+await page.getByRole('button', { name: 'Add to Lunch' }).click();
 await page.getByText('Vitamins and minerals').waitFor();
 check('Food added while unlocked goes on that day', /Late snack/.test(await body()) && (await page.getByRole('button', { name: 'Back to today' }).count()) === 1);
 

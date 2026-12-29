@@ -1,4 +1,5 @@
-import { NUTRIENTS, type Nutrients } from './nutrients';
+import { NUTRIENTS, type NutrientKey, type Nutrients } from './nutrients';
+import type { Snapshots } from './snapshots';
 import { MEAL_SLOTS, type Food, type LogEntry, type MealSlot } from './types';
 
 /** Nutrients in a given weight of a food. Keys the food does not report stay missing. */
@@ -31,11 +32,20 @@ export interface ResolvedEntry {
   nutrients: Nutrients;
 }
 
-/** Joins log entries to foods; entries whose food is missing are skipped. */
-export function resolveEntries(entries: LogEntry[], foods: Record<string, Food>): ResolvedEntry[] {
+/** The food as it was when the entry was logged. Later changes to the food do not reach it. */
+export function loggedFood(entry: LogEntry, foods: Record<string, Food>, snapshots: Snapshots): Food | undefined {
+  const food = foods[entry.foodId];
+  const snap = entry.snapshotId ? snapshots[entry.snapshotId] : undefined;
+  if (!snap) return food;
+  const source = entry.foodId.startsWith('usda:') ? 'usda' : entry.foodId.startsWith('off:') ? 'off' : 'custom';
+  return { ...(food ?? { id: entry.foodId, source, servings: [{ label: '100 g', grams: 100 }] }), basis: undefined, ...snap };
+}
+
+/** Joins log entries to the food as logged; entries with neither a snapshot nor a food are skipped. */
+export function resolveEntries(entries: LogEntry[], foods: Record<string, Food>, snapshots: Snapshots = {}): ResolvedEntry[] {
   const out: ResolvedEntry[] = [];
   for (const entry of entries) {
-    const food = foods[entry.foodId];
+    const food = loggedFood(entry, foods, snapshots);
     if (!food) continue;
     out.push({ entry, food, nutrients: nutrientsForGrams(food, entry.grams) });
   }
@@ -48,6 +58,22 @@ export function entriesForDate(entries: LogEntry[], date: string): LogEntry[] {
 
 export function dayTotals(resolved: ResolvedEntry[]): Nutrients {
   return sumNutrients(resolved.map((r) => r.nutrients));
+}
+
+export interface Coverage {
+  /** Foods that list the nutrient, out of all foods. */
+  listed: number;
+  total: number;
+  /** Share of the calories that come from foods that list it, 0 to 1. */
+  share: number;
+}
+
+/** How much of what was eaten a nutrient's total is based on. A food that does not list iron is unknown, not iron-free. */
+export function nutrientCoverage(resolved: ResolvedEntry[], key: NutrientKey): Coverage {
+  const has = resolved.filter((r) => r.nutrients[key] !== undefined);
+  const kcal = (list: ResolvedEntry[]) => list.reduce((a, r) => a + (r.nutrients.calories ?? 0), 0);
+  const all = kcal(resolved);
+  return { listed: has.length, total: resolved.length, share: all > 0 ? kcal(has) / all : resolved.length > 0 ? has.length / resolved.length : 0 };
 }
 
 export function groupBySlot(resolved: ResolvedEntry[]): Record<MealSlot, ResolvedEntry[]> {
