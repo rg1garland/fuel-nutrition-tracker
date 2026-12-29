@@ -1,4 +1,5 @@
 import { can, type Plan } from './plans';
+import { trainingKcalForGoal, type PlannedSession } from './trainingPlan';
 import type { Targets } from './types';
 import type { Workout } from './workouts';
 
@@ -32,5 +33,34 @@ export function targetsForDay(base: Targets, workouts: Workout[], plan: Plan, tr
     },
     extraKcal,
     trainingKcal,
+  };
+}
+
+export function averageTargetsForDates(
+  base: Targets,
+  dates: string[],
+  workouts: Workout[],
+  trainingPlan: PlannedSession[],
+  plan: Plan,
+  today: string,
+  weightKg?: number,
+): Targets {
+  if (dates.length === 0) return base;
+  const total = dates.reduce((sum, date) => {
+    const dayWorkouts = workouts.filter((workout) => workout.date === date);
+    const trainingKcal = trainingKcalForGoal(date, trainingPlan, workouts, today, weightKg);
+    const daily = targetsForDay(base, dayWorkouts, plan, trainingKcal).targets;
+    return {
+      calories: sum.calories + daily.calories,
+      protein: sum.protein + daily.protein,
+      carbs: sum.carbs + daily.carbs,
+      fat: sum.fat + daily.fat,
+    };
+  }, { calories: 0, protein: 0, carbs: 0, fat: 0 });
+  return {
+    calories: total.calories / dates.length,
+    protein: total.protein / dates.length,
+    carbs: total.carbs / dates.length,
+    fat: total.fat / dates.length,
   };
 }

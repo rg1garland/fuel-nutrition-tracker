@@ -17,9 +17,9 @@ export function useWidgetSync(enabled: boolean) {
     if (!enabled || Platform.OS !== 'ios') return;
     const push = () => {
       try {
-        const { entries, foods, targets, workouts, trainingPlan, profile } = useStore.getState();
+        const { entries, foods, foodSnapshots, targets, workouts, trainingPlan, profile } = useStore.getState();
         const today = dateKey(new Date());
-        const totals = dayTotals(resolveEntries(entriesForDate(entries, today), foods));
+        const totals = dayTotals(resolveEntries(entriesForDate(entries, today), foods, foodSnapshots));
         new ExtensionStorage(APP_GROUP).set('snapshot', JSON.stringify(buildWidgetSnapshot(today, totals, targetsForDay(targets, workouts.filter((w) => w.date === today), usePlanStore.getState().plan, trainingKcalForGoal(today, trainingPlan, workouts, today, profile?.weightKg)).targets)));
         ExtensionStorage.reloadWidget();
       } catch {

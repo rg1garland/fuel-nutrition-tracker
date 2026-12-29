@@ -1,7 +1,10 @@
 import type { ReactNode } from 'react';
-import { Text, View } from 'react-native';
+import { Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
+import { RING_TEXT_MAX, ringLayout } from '../lib/ringLayout';
 import { useColors } from './theme';
+
+const useRingLayout = () => { const { width, fontScale } = useWindowDimensions(); return ringLayout(width, fontScale); };
 
 export interface RingSegment { fraction: number; color: string }
 
@@ -10,8 +13,9 @@ export interface RingSegment { fraction: number; color: string }
  * (used for the kinds of energy spent). The centre holds the number and unit. Drawn with SVG so it looks
  * the same on iPhone, Android and the web.
  */
-export function Ring({ size = 104, stroke = 11, segments, value, unit, label }: { size?: number; stroke?: number; segments: RingSegment[]; value: string; unit?: string; label: string }) {
+export function Ring({ stroke = 11, segments, value, unit, label }: { stroke?: number; segments: RingSegment[]; value: string; unit?: string; label: string }) {
   const colors = useColors();
+  const { size } = useRingLayout();
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   // A hairline gap between split segments so neighbours stay distinct without relying on colour alone.
@@ -42,18 +46,25 @@ export function Ring({ size = 104, stroke = 11, segments, value, unit, label }: 
           );
         })}
       </Svg>
-      <Text style={{ color: colors.text, fontSize: size >= 100 ? 20 : 16, fontWeight: '800' }}>{value}</Text>
-      {unit ? <Text style={{ color: colors.muted, fontSize: 12 }}>{unit}</Text> : null}
+      <Text maxFontSizeMultiplier={RING_TEXT_MAX} style={{ color: colors.text, fontSize: 20, fontWeight: '800' }}>{value}</Text>
+      {unit ? <Text maxFontSizeMultiplier={RING_TEXT_MAX} style={{ color: colors.muted, fontSize: 12 }}>{unit}</Text> : null}
     </View>
   );
 }
 
+/** Rings side by side, or two to a row at large text sizes. */
+export function RingRow({ children }: { children: ReactNode }) {
+  const { wrap } = useRingLayout();
+  return <View style={{ flexDirection: 'row', flexWrap: wrap ? 'wrap' : 'nowrap', justifyContent: 'center', columnGap: 4, rowGap: 12, paddingVertical: 6 }}>{children}</View>;
+}
+
 export function RingWithCaption({ caption, children }: { caption: string; children: ReactNode }) {
   const colors = useColors();
+  const { wrap } = useRingLayout();
   return (
-    <View style={{ flex: 1, alignItems: 'center', gap: 6 }}>
+    <View style={{ ...(wrap ? { width: '49%' } : { flex: 1 }), alignItems: 'center', gap: 6 }}>
       {children}
-      <Text style={{ color: colors.text, fontSize: 13, fontWeight: '600' }}>{caption}</Text>
+      <Text style={{ color: colors.text, fontSize: 13, fontWeight: '600', textAlign: 'center' }}>{caption}</Text>
     </View>
   );
 }

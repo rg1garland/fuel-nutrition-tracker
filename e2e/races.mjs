@@ -1,4 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { start } from './lib.mjs';
 
 mkdirSync('shots', { recursive: true });
@@ -9,7 +11,7 @@ const wd = (offset) => (((new Date().getDay() + 6) % 7) + offset + 7) % 7;
 const key = (offsetDays) => { const d = new Date(); d.setDate(d.getDate() + offsetDays); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const email = `race${Date.now()}@example.com`;
 const started = new Date(Date.now() - 3600_000).toISOString();
-writeFileSync('/tmp/hard.tcx', `<?xml version="1.0"?><TrainingCenterDatabase><Activities><Activity Sport="Running"><Id>${started}</Id><Lap><TotalTimeSeconds>3600</TotalTimeSeconds><DistanceMeters>10000</DistanceMeters><Calories>700</Calories></Lap></Activity></Activities></TrainingCenterDatabase>`);
+writeFileSync(join(tmpdir(), 'hard.tcx'), `<?xml version="1.0"?><TrainingCenterDatabase><Activities><Activity Sport="Running"><Id>${started}</Id><Lap><TotalTimeSeconds>3600</TotalTimeSeconds><DistanceMeters>10000</DistanceMeters><Calories>700</Calories></Lap></Activity></Activities></TrainingCenterDatabase>`);
 
 await page.goto('http://localhost:5173/');
 await page.getByRole('button', { name: /^Add food to / }).waitFor({ timeout: 20000 });
@@ -25,7 +27,7 @@ await page.getByRole('checkbox', { name: /or older/ }).click();
 await page.getByRole('checkbox', { name: /read the privacy policy/ }).click();
 await page.getByRole('button', { name: 'Create account' }).last().click();
 await page.getByText(`Signed in as ${email}`).waitFor({ timeout: 10000 });
-await fetch(`http://localhost:8787/__test/grant?email=${encodeURIComponent(email)}&plan=athlete`);
+await fetch(`http://localhost:8790/__test/grant?email=${encodeURIComponent(email)}&plan=athlete`);
 await page.getByRole('button', { name: 'Refresh my plan' }).click();
 await page.getByText('Athlete plan').first().waitFor({ timeout: 10000 });
 
@@ -86,7 +88,7 @@ check('Short session gets simple food advice and the disclaimer', /Normal meals 
 await page.getByRole('button', { name: 'Import .fit or .tcx file' }).waitFor();
 const c = page.waitForEvent('filechooser');
 await page.getByRole('button', { name: 'Import .fit or .tcx file' }).click();
-await (await c).setFiles('/tmp/hard.tcx');
+await (await c).setFiles(join(tmpdir(), 'hard.tcx'));
 await page.getByText('Added 1 workout.').waitFor();
 await page.waitForTimeout(400);
 t = await body();

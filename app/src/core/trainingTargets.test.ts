@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { targetsForDay } from './trainingTargets';
+import { averageTargetsForDates, targetsForDay } from './trainingTargets';
+import { weekdayOf } from './trainingPlan';
 import type { Workout } from './workouts';
 
 const base = { calories: 2000, protein: 100, carbs: 250, fat: 67 };
@@ -19,5 +20,14 @@ describe('training-aware targets', () => {
   });
   it('ignores workouts with no calorie figure', () => {
     expect(targetsForDay(base, [w(undefined)], 'athlete').targets).toBe(base);
+  });
+  it('averages planned daily adjustments across the requested grocery week', () => {
+    const dates = ['2026-11-09', '2026-11-10', '2026-11-11', '2026-11-12', '2026-11-13', '2026-11-14', '2026-11-15'];
+    const trainingPlan = [{ id: 'run', weekday: weekdayOf(dates[0]), sport: 'Running', durationMin: 60, intensity: 'moderate' as const }];
+    const average = averageTargetsForDates(base, dates, [], trainingPlan, 'athlete', dates[0], 70);
+    expect(average.calories).toBe(2040);
+    expect(average.protein).toBe(100);
+    expect(average.carbs).toBeCloseTo(1803 / 7);
+    expect(average.fat).toBeCloseTo(477 / 7);
   });
 });

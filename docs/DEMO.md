@@ -32,6 +32,22 @@ cp .env.example .env     # optional: put a free USDA key in USDA_API_KEY (api.da
 npm run dev
 ```
 Without a USDA key, barcode scans still work (Open Food Facts) but everyday-food search is off.
+The server listens on port **8790** by default.
+
+#### Windows PowerShell
+From the repository root, start the server in its own PowerShell window:
+```powershell
+Set-Location .\server
+$env:USDA_API_KEY = "YOUR_USDA_API_KEY"
+$env:PORT = "8790"
+npm run dev
+```
+Replace the placeholder with your free key from api.data.gov/signup. The key stays in this terminal session; do not put it in source control.
+
+In a PowerShell window running as Administrator, allow the server through Windows Firewall:
+```powershell
+New-NetFirewallRule -DisplayName "Fuel Nutrition Tracker API 8790" -Direction Inbound -Protocol TCP -LocalPort 8790 -Action Allow -Profile Private
+```
 
 ### Step 2: find your computer's address
 Mac: System Settings > Wi-Fi > Details, or `ipconfig getifaddr en0`. Windows: `ipconfig`, the IPv4 address. Example: 192.168.1.20.
@@ -41,9 +57,15 @@ A phone cannot use `localhost`; that means the phone itself.
 ```
 cd app
 npm install
-EXPO_PUBLIC_API_URL=http://192.168.1.20:8787 npx expo start
+EXPO_PUBLIC_API_URL=http://192.168.1.20:8790 npx expo start
 ```
-(Windows PowerShell: `$env:EXPO_PUBLIC_API_URL="http://192.168.1.20:8787"; npx expo start`.)
+(Windows PowerShell, from the repository root, in a second non-admin window):
+```powershell
+$env:EXPO_PUBLIC_API_URL = "http://192.168.1.20:8790"
+Set-Location .\app
+npx expo start
+```
+Replace `192.168.1.20` with the computer's IPv4 address from `ipconfig`. The phone and PC must be on the same Wi-Fi.
 
 ### Step 3b: Expo account (free)
 Recent Expo Go versions need a free account at expo.dev on both sides, the same one. Sign in on the iPhone in Expo Go (Profile tab), and on the computer with `npx expo login`. If the account has no password (made with Google, Apple or GitHub), create an access token at expo.dev > Account settings > Access tokens and set `$env:EXPO_TOKEN="<token>"` (quotes required) in the same PowerShell window before `npx expo start`. Never commit or share the token.

@@ -1,10 +1,12 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { start } from './lib.mjs';
 
 mkdirSync('shots', { recursive: true });
 const tcx = (cal, id) => `<?xml version="1.0"?><TrainingCenterDatabase><Activities><Activity Sport="Running"><Id>${new Date().toISOString()}</Id><Lap><TotalTimeSeconds>${id}</TotalTimeSeconds><DistanceMeters>5000</DistanceMeters><Calories>${cal}</Calories></Lap></Activity></Activities></TrainingCenterDatabase>`;
-writeFileSync('/tmp/run1.tcx', tcx(350, 1800));
-writeFileSync('/tmp/run2.tcx', tcx(500, 2400));
+writeFileSync(join(tmpdir(), 'run1.tcx'), tcx(350, 1800));
+writeFileSync(join(tmpdir(), 'run2.tcx'), tcx(500, 2400));
 
 let failed = 0;
 const results = [];
@@ -20,7 +22,7 @@ async function run(plan) {
   await page.getByRole('button', { name: 'Search', exact: true }).click();
   await page.getByRole('button', { name: /Open Oats, Rolled/ }).click();
   await page.getByLabel('Grams').fill('50');
-  await page.getByRole('button', { name: /^Log to / }).click();
+  await page.getByRole('button', { name: /^Add to (Breakfast|Lunch|Dinner|Snacks)$/ }).click();
   await page.getByText('Vitamins and minerals').waitFor();
   if (plan !== 'free') {
     await tab('Settings');
@@ -31,11 +33,11 @@ async function run(plan) {
     await page.getByRole('checkbox', { name: /read the privacy policy/ }).click();
     await page.getByRole('button', { name: 'Create account' }).last().click();
     await page.getByText(`Signed in as ${email}`).waitFor({ timeout: 10000 });
-    await fetch(`http://localhost:8787/__test/grant?email=${encodeURIComponent(email)}&plan=${plan}`);
+    await fetch(`http://localhost:8790/__test/grant?email=${encodeURIComponent(email)}&plan=${plan}`);
     await page.getByRole('button', { name: 'Refresh my plan' }).click();
     await page.getByText(plan === 'pro' ? 'Pro plan' : 'Athlete plan').first().waitFor({ timeout: 10000 });
     await tab('Train');
-    for (const f of ['/tmp/run1.tcx', '/tmp/run2.tcx']) {
+    for (const f of [join(tmpdir(), 'run1.tcx'), join(tmpdir(), 'run2.tcx')]) {
       const c = page.waitForEvent('filechooser');
       await page.getByRole('button', { name: 'Import .fit or .tcx file' }).click();
       await (await c).setFiles(f);

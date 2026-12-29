@@ -4,6 +4,8 @@ import { useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FoodApiError, lookupBarcode } from '../lib/foodApi';
+import { findByBarcode } from '../core/foodList';
+import { keepFood } from '../lib/viewedFoods';
 import { useStore } from '../store';
 import { Body, Btn, Card, Muted } from '../ui/components';
 import { useColors } from '../ui/theme';
@@ -14,20 +16,19 @@ export default function Scan() {
   const carry = { ...(slot ? { slot: String(slot) } : {}), ...(date ? { date: String(date) } : {}) };
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const upsertFood = useStore((s) => s.upsertFood);
   const [permission, requestPermission] = useCameraPermissions();
   const busy = useRef(false);
   const [missing, setMissing] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  if (!permission) return <View style={{ flex: 1, backgroundColor: colors.bg }} />;
-  if (!permission.granted) {
+  // One layout while the permission is checked and after, so the buttons do not move or change under a finger.
+  if (!permission?.granted) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.bg, padding: 16, paddingTop: insets.top + 16, gap: 12 }}>
         <Card>
           <Body>Fuel uses the camera only to read food barcodes. Nothing is recorded or saved.</Body>
-          <Btn label="Allow camera" onPress={requestPermission} />
-          <Btn label="Type the number instead" variant="secondary" onPress={() => router.back()} />
+          <Btn label="Allow camera" onPress={requestPermission} disabled={!permission} />
+          <Btn label="Type the number instead" variant="secondary" onPress={() => router.dismissTo({ pathname: '/add-food', params: { ...carry, typeBarcode: 'true' } })} />
         </Card>
       </View>
     );
@@ -39,9 +40,9 @@ export default function Scan() {
     setError(null);
     setMissing(null);
     try {
-      const food = await lookupBarcode(code);
+      const food = findByBarcode(useStore.getState().foods, code) ?? (await lookupBarcode(code));
       if (food) {
-        upsertFood(food);
+        keepFood(food);
         router.replace({ pathname: '/food/[id]', params: { id: food.id, ...carry } });
         return;
       }
@@ -50,7 +51,8 @@ export default function Scan() {
     } catch (e) {
       setError(e instanceof FoodApiError ? e.message : 'Lookup failed.');
     }
-    busy.current = false;
+    // A short pause, so a barcode held in view does not ask a failing server many times a second.
+    setTimeout(() => { busy.current = false; }, 2000);
   }
 
   return (
@@ -85,7 +87,7 @@ export default function Scan() {
         ) : (
           <Card>
             <Muted>{error ?? 'Hold steady. It scans on its own.'}</Muted>
-            <Btn label="Type the number instead" variant="secondary" onPress={() => router.back()} />
+            <Btn label="Type the number instead" variant="secondary" onPress={() => router.dismissTo({ pathname: '/add-food', params: { ...carry, typeBarcode: 'true' } })} />
           </Card>
         )}
       </View>

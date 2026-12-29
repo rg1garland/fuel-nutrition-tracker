@@ -10,12 +10,62 @@ import { AccountCard } from '../../ui/AccountCard';
 import { ConsentCard } from '../../ui/ConsentCard';
 import { PlanCard } from '../../ui/PlanCard';
 import { Body, Btn, Card, Chip, ChipRow, Field, Heading, Muted, Screen, Toggle } from '../../ui/components';
+import { useAccount } from '../../sync';
 import { useThemePreference } from '../../ui/theme';
 
 const text = (n: number | undefined) => (n === undefined ? '' : String(n));
 
+/** Starts the forms over when this device's data is cleared, so old numbers do not linger in them. */
 export default function Settings() {
-  const { targets, profile, priorityNutrients, setTargets, setProfile, applyProfileTargets, setPriorityNutrients, resetAll } = useStore();
+  return <SettingsForm key={useAccount((s) => s.clears)} />;
+}
+
+function DataCard() {
+  const { token, otherOwner, clearDevice, deleteEverywhere } = useAccount();
+  const [confirm, setConfirm] = useState<'device' | 'everywhere' | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  async function run(fn: () => Promise<void>) {
+    setBusy(true);
+    setError(null);
+    try {
+      await fn();
+    } catch (e) {
+      setError(`Nothing was deleted from this device. ${e instanceof Error ? e.message : 'Try again.'}`);
+      setBusy(false);
+    }
+  }
+  // Until it is settled whose data this is, the account card is the place to decide.
+  if (otherOwner) return null;
+  return (
+    <Card>
+      <Heading>Your data</Heading>
+      <Body>{token ? 'Your log is on this device and in your account. Grocery lists are on this device only.' : 'Your data is stored on this device only.'}</Body>
+      {confirm === 'device' ? (
+        <>
+          <Muted>{token ? 'This removes everything from this device and signs you out. Your account keeps its copy, so signing in again brings your log back. Grocery lists and changes that have not synced yet are lost.' : 'This deletes your log, foods, meals, grocery list and settings from this device. It cannot be undone.'}</Muted>
+          <Btn label="Yes, clear this device" variant="danger" disabled={busy} onPress={() => void run(clearDevice)} />
+          <Btn label="Cancel" variant="secondary" disabled={busy} onPress={() => setConfirm(null)} />
+        </>
+      ) : confirm === 'everywhere' ? (
+        <>
+          <Muted>This deletes your log, foods, meals, training and targets from your account, this device, and your other devices when they next sync. It cannot be undone. Your account itself stays.</Muted>
+          <Btn label="Yes, delete everywhere" variant="danger" disabled={busy} onPress={() => void run(deleteEverywhere)} />
+          <Btn label="Cancel" variant="secondary" disabled={busy} onPress={() => setConfirm(null)} />
+        </>
+      ) : (
+        <>
+          <Btn label="Clear this device" variant="danger" onPress={() => { setError(null); setConfirm('device'); }} />
+          {token ? <Btn label="Delete my data everywhere" variant="danger" onPress={() => { setError(null); setConfirm('everywhere'); }} /> : null}
+        </>
+      )}
+      {error ? <Muted>{error}</Muted> : null}
+    </Card>
+  );
+}
+
+function SettingsForm() {
+  const { targets, profile, priorityNutrients, setTargets, setProfile, applyProfileTargets, setPriorityNutrients } = useStore();
   const themePref = useThemePreference((s) => s.preference);
   const setThemePref = useThemePreference((s) => s.setPreference);
 
@@ -34,7 +84,6 @@ export default function Settings() {
 
   const [t, setT] = useState({ calories: String(targets.calories), protein: String(targets.protein), carbs: String(targets.carbs), fat: String(targets.fat) });
   const [targetMsg, setTargetMsg] = useState<string | null>(null);
-  const [confirmReset, setConfirmReset] = useState(false);
 
   /** Switching systems converts what is already typed, so nothing has to be re-entered. */
   function changeSystem(next: UnitSystem) {
@@ -139,19 +188,7 @@ export default function Settings() {
         })}
       </Card>
 
-      <Card>
-        <Heading>Your data</Heading>
-        <Body>Your data is stored on this device, and synced to your account if you have one.</Body>
-        {confirmReset ? (
-          <>
-            <Muted>This deletes your log, foods, meals and settings from this device.</Muted>
-            <Btn label="Yes, delete everything" variant="danger" onPress={() => { resetAll(); setConfirmReset(false); }} />
-            <Btn label="Cancel" variant="secondary" onPress={() => setConfirmReset(false)} />
-          </>
-        ) : (
-          <Btn label="Delete all my data" variant="danger" onPress={() => setConfirmReset(true)} />
-        )}
-      </Card>
+      <DataCard />
     </Screen>
   );
 }

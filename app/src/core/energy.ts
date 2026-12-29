@@ -23,16 +23,20 @@ export const MOVEMENT_FACTOR_CAP = ACTIVITY_FACTORS.light;
 
 /**
  * A rough estimate of the day's energy use, split by kind. Needs a profile; without one it returns null.
- * Resting is Mifflin-St Jeor. Daily activity is the part of the activity factor above resting.
- * Exercise is the day's workout calories. Digestion is 10% of what was eaten.
+ * Resting is Mifflin-St Jeor. The activity factor already covers a whole day, digestion included, so digestion
+ * (10% of what was eaten) is taken out of it, not added on top. Workouts are added to an everyday-movement
+ * day, and the total is never less than the chosen activity level gives: that level already assumes some
+ * exercise, so a short walk does not raise it, but logging one can never lower it either.
  */
 export function estimateExpenditure(profile: Profile | null | undefined, exerciseKcal: number, consumedKcal: number): Expenditure | null {
   if (!profile) return null;
   const resting = restingCalories(profile);
   const exercise = Math.max(0, exerciseKcal);
   const factor = ACTIVITY_FACTORS[profile.activity];
-  const activity = resting * ((exercise > 0 ? Math.min(factor, MOVEMENT_FACTOR_CAP) : factor) - 1);
-  const digestion = Math.max(0, consumedKcal) * DIGESTION_SHARE;
+  const day = Math.max(resting * factor, resting * Math.min(factor, MOVEMENT_FACTOR_CAP) + exercise);
+  const rest = day - resting - exercise;
+  const digestion = Math.min(Math.max(0, consumedKcal) * DIGESTION_SHARE, rest);
+  const activity = rest - digestion;
   const parts = { resting: Math.round(resting), activity: Math.round(activity), exercise: Math.round(exercise), digestion: Math.round(digestion) };
   return { ...parts, total: parts.resting + parts.activity + parts.exercise + parts.digestion };
 }

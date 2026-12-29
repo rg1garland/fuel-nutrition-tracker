@@ -15,7 +15,7 @@ await page.getByLabel('Search foods').fill('banana');
 await page.getByRole('button', { name: 'Search', exact: true }).click();
 await page.getByRole('button', { name: /Open Bananas, Raw/ }).click();
 await page.getByLabel('Grams').fill('100');
-await page.getByRole('button', { name: /^Log to / }).click();
+await page.getByRole('button', { name: /^Add to (Breakfast|Lunch|Dinner|Snacks)$/ }).click();
 await page.getByText('Vitamins and minerals').waitFor();
 
 // sign-up needs both acknowledgements
@@ -63,7 +63,7 @@ await page.getByLabel('Email').fill(email);
 await page.getByRole('button', { name: 'Send reset link' }).click();
 await page.getByText(/reset link is on its way/).waitFor();
 await page.waitForTimeout(300);
-const mail = await (await fetch('http://localhost:8787/__test/last-mail')).json();
+const mail = await (await fetch('http://localhost:8790/__test/last-mail')).json();
 const link = /http:\/\/localhost:5173\/reset\?token=\S+/.exec(mail?.text ?? '')?.[0];
 check('Reset email contains a link', !!link);
 await page.goto(link);
@@ -83,6 +83,24 @@ await page.getByLabel('Password', { exact: true }).fill(pw2);
 await page.getByRole('button', { name: 'Sign in', exact: true }).last().click();
 await page.getByText(`Signed in as ${email}`).waitFor({ timeout: 10000 });
 check('New password works', true);
+
+// clearing the device signs out but leaves the account copy, so signing in brings the log back
+await page.getByText(/Synced /).waitFor({ timeout: 10000 });
+await page.getByRole('button', { name: 'Clear this device' }).click();
+await page.getByRole('button', { name: 'Yes, clear this device' }).click();
+await page.getByText('Optional. An account keeps your data').waitFor({ timeout: 10000 });
+await tab('Today');
+check('Clearing the device empties it', !/Bananas, Raw/.test(await body()));
+await page.waitForTimeout(3500); // longer than the automatic sync delay
+await tab('Settings');
+await page.getByLabel('Email').fill(email);
+await page.getByLabel('Password', { exact: true }).fill(pw2);
+await page.getByRole('button', { name: 'Sign in', exact: true }).last().click();
+await page.getByText(/Synced /).waitFor({ timeout: 10000 });
+await tab('Today');
+await page.getByText(/Bananas, Raw/).first().waitFor({ timeout: 10000 });
+check('Signing in again restores the log', true);
+await tab('Settings');
 
 // export and delete
 const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export my data' }).click()]);

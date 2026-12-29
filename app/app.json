@@ -31,7 +31,8 @@
           "cameraPermission": "Fuel uses the camera only to scan food barcodes."
         }
       ],
-      "@bacons/apple-targets"
+      "@bacons/apple-targets",
+      "expo-sharing"
     ],
     "experiments": {
       "typedRoutes": false

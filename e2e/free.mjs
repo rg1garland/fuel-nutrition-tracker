@@ -31,7 +31,7 @@ check('Out-of-range weight is explained in pounds', /weight 67 to 881 lb/.test(a
 // custom food, logged in ounces
 await tab('Add food');
 await page.getByRole('button', { name: 'Check food database connection' }).click();
-await page.getByText(/Connected to .*Everyday-food search is on/).waitFor({ timeout: 15000 });
+await page.getByText(/Fuel server connected.*USDA: connected.*Open Food Facts: connected/).waitFor({ timeout: 15000 });
 check('Connection check reports the food server and USDA status', true);
 await page.getByRole('button', { name: 'Create a custom food' }).click();
 await page.getByLabel('Name', { exact: true }).fill('Test bar');
@@ -39,17 +39,19 @@ await page.getByLabel('Calories (kcal)').last().fill('200');
 await page.getByRole('button', { name: 'Save food' }).click();
 await page.getByLabel('Ounces').waitFor();
 check('Amount defaults to a serving shown in ounces', (await page.getByLabel('Ounces').inputValue()) === '3.53');
-await page.getByRole('button', { name: /^Log to/ }).click();
+check('The serving shown in ounces is still the exact 100 g', (await page.getByRole('radio', { name: '1 serving (100 g)' }).getAttribute('aria-checked')) === 'true');
+await page.getByRole('radio', { name: 'Dinner' }).click();
+await page.getByRole('button', { name: 'Add to Dinner' }).click();
 await page.getByText('Test bar').first().waitFor();
 check('Today shows the amount in ounces', /3\.53 oz/.test(await body()));
 
 // move to another meal
-await page.getByRole('button', { name: 'Move Test bar to another meal' }).click();
-const chip = page.getByRole('radio', { name: /^To / }).first();
-const target = (await chip.getAttribute('aria-label')).replace('To ', '');
-await chip.click();
-await page.getByRole('heading', { name: target }).waitFor();
-check(`Food moved to ${target}`, true);
+await page.getByRole('button', { name: /^Edit Test bar/ }).click();
+await page.getByRole('radio', { name: 'Breakfast' }).click();
+await page.getByRole('button', { name: 'Save changes' }).click();
+await page.getByText('Vitamins and minerals').waitFor();
+const moved = await body();
+check('Food moved to Breakfast from its own screen', moved.indexOf('Test bar') > moved.indexOf('Breakfast') && moved.indexOf('Test bar') < moved.indexOf('Lunch'));
 
 // Train on the Free plan
 await tab('Train');

@@ -1,4 +1,4 @@
-import { addDays } from './calc';
+import { addDays, type Coverage } from './calc';
 import { NUTRIENT_BY_KEY, type NutrientKey, type Nutrients } from './nutrients';
 import type { Targets } from './types';
 import type { Workout } from './workouts';
@@ -23,6 +23,8 @@ export interface ReportInput {
   dailyValues: Partial<Record<NutrientKey, number>>;
   /** Nutrients to comment on (their plan's visible set). */
   nutrients: NutrientKey[];
+  /** How much of the day's food each nutrient's total is based on. Left out means all of it. */
+  coverage?: Partial<Record<NutrientKey, Coverage>>;
   workouts: Workout[];
   /** Calories added to today's goal for training (Athlete). */
   extraKcal?: number;
@@ -33,6 +35,8 @@ export interface ReportInput {
 }
 
 const r = (n: number) => Math.round(n);
+/** Below this share of the day's calories, a low total may only mean missing data. */
+const ENOUGH_DATA = 0.8;
 const LIMIT_KEYS: NutrientKey[] = ['sodium', 'sugar', 'saturatedFat'];
 
 /** Rules-based, wellness-only wording. No diagnosis, no medical advice, no treatment claims. */
@@ -58,19 +62,28 @@ export function buildReport(i: ReportInput): DayReport {
 
   const lows: string[] = [];
   const highs: string[] = [];
+  const unsure: string[] = [];
+  let judged = 0;
   for (const key of i.nutrients) {
     const dv = i.dailyValues[key];
     const info = NUTRIENT_BY_KEY[key];
     const amount = i.totals[key];
     if (!dv || !info || amount === undefined) continue;
     const pct = amount / dv;
+    const cover = i.coverage?.[key];
+    const enough = !cover || cover.share >= ENOUGH_DATA;
+    if (enough) judged++;
     if (LIMIT_KEYS.includes(key)) {
       if (pct > 1) highs.push(`${info.label} (${r(pct * 100)}% of the limit)`);
+      else if (!enough) unsure.push(`${info.label} (${cover.listed} of ${cover.total} foods)`);
+    } else if (!enough) {
+      if (pct < 1) unsure.push(`${info.label} (${cover.listed} of ${cover.total} foods)`);
     } else if (pct < 0.5) lows.push(`${info.label} (${r(pct * 100)}%)`);
   }
   if (highs.length) lines.push({ tone: 'note', text: `Over the daily limit: ${highs.join(', ')}.` });
   if (lows.length) lines.push({ tone: 'note', text: `Below half of the daily value so far: ${lows.join(', ')}.` });
-  if (!highs.length && !lows.length) lines.push({ tone: 'good', text: 'The nutrients you are watching look balanced for today.' });
+  if (unsure.length) lines.push({ tone: 'info', text: `Too few foods list these to say whether they are low or high: ${unsure.join(', ')}.` });
+  if (judged > 0 && !highs.length && !lows.length && !unsure.length) lines.push({ tone: 'good', text: 'The nutrients you are watching look balanced for today.' });
   const missing = i.nutrients.filter((k) => i.dailyValues[k] && i.totals[k] === undefined).map((k) => NUTRIENT_BY_KEY[k]?.label).filter(Boolean);
   if (missing.length) lines.push({ tone: 'info', text: `Not counted yet because the foods logged have no data for: ${missing.join(', ')}.` });
 

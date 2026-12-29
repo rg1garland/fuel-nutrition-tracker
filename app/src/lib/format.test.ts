@@ -6,8 +6,9 @@ describe('format', () => {
     expect(fmt(1234.5)).toBe('1235');
     expect(fmt(12.34)).toBe('12.3');
     expect(fmt(1.236)).toBe('1.24');
-    expect(fmt(undefined)).toBe('0');
-    expect(fmt(NaN)).toBe('0');
+    expect(fmt(0)).toBe('0');
+    expect(fmt(undefined)).toBe('—');
+    expect(fmt(NaN)).toBe('—');
   });
   it('parseNumber accepts commas and rejects junk', () => {
     expect(parseNumber(' 12,5 ')).toBe(12.5);

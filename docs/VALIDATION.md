@@ -47,5 +47,5 @@ Browser tests run the real server code with fake USDA and Open Food Facts respon
     cd server && npm ci && npx tsc --noEmit && npx vitest run
     cd app && npx expo export -p web --output-dir ../e2e/dist-web
     cd e2e && npm ci && npx --prefix ../server tsx servers.ts dist-web   # leave running
-    node smoke.mjs; node accounts.mjs; node report.mjs; node plan.mjs; node races.mjs; node training.mjs athlete
+    node smoke.mjs; node accounts.mjs; node report.mjs; node plan.mjs; node races.mjs; node training.mjs athlete; node grocery.mjs
 Restart the server between browser suites: it limits sign-in attempts to 10 per 15 minutes.
