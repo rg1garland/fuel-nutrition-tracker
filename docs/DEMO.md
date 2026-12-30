@@ -1,26 +1,4 @@
-# Get Fuel on GitHub and on an iPhone
-
-## Part 1: GitHub
-
-Repo: https://github.com/rg1garland/fuel-nutrition-tracker (private, empty).
-
-### Route A: push from your computer (works today)
-1. Download `fuel-nutrition-tracker.bundle` from the chat.
-2. In a terminal (Git installed):
-   ```
-   git clone fuel-nutrition-tracker.bundle fuel-nutrition-tracker
-   cd fuel-nutrition-tracker
-   git remote set-url origin https://github.com/rg1garland/fuel-nutrition-tracker.git
-   git push -u origin main
-   ```
-3. Sign in when asked. GitHub no longer accepts account passwords for this: use GitHub Desktop, `gh auth login`, or a personal access token (GitHub > Settings > Developer settings > Fine-grained tokens, access to this repo only, "Contents: read and write").
-4. Check the repo page shows the files. `.env` files are ignored by git, so no keys are uploaded.
-
-### Route B: Claude pushes it
-1. claude.ai > Settings > Connectors > connect GitHub and allow `fuel-nutrition-tracker`.
-2. Tell Claude. It adds the repo with push access and pushes.
-
-## Part 2: Demo on an iPhone
+# Run Fuel on an iPhone
 
 You need a computer (Mac or Windows) with Node 22 and the iPhone on the same Wi-Fi.
 
@@ -56,7 +34,7 @@ Recent Expo Go versions need a free account at expo.dev on both sides, the same 
 What works in Expo Go: logging, search, barcode scan (camera), goals, report, training plan, file import, accounts and sync against your computer's server.
 What does not: the home-screen widget (needs a development build), real payments, password-reset emails (the link is printed in the server window instead).
 
-### Step 3b: development build (needed for the widget, or if Expo Go will not open it)
+### Step 5: development build (needed for the widget, or if Expo Go will not open it)
 Needs an Apple Developer Program membership (paid, yearly) and a free Expo account.
 1. Replace the placeholder ids `com.example.fuel` and `group.com.example.fuel` in `app/app.json`, `app/targets/widget/expo-target.config.js`, `app/src/lib/widgetSync.ts` and `app/targets/widget/FuelWidget.swift` with your own (for example `com.rg1garland.fuel`).
 2. ```

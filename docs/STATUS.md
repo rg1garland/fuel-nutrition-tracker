@@ -4,9 +4,9 @@
 |---|---|---|
 | 1 | Nutrient list, daily totals, plans, priority nutrients, personalized daily values and targets, store, palettes | Done, 33 unit tests |
 | 2 | Food lookup server (USDA, Open Food Facts), app screens (Today, Add food, Meals, Settings, food detail, custom food, scanner), light/dark theme | Done. 14 server tests, 36 app tests, 21 browser checks against fake food databases |
-| 3 | Server: accounts, sync, consent, billing, password reset | To do |
-| 4 | Rules-based report, training import (FIT/TCX), iOS widget, remaining browser tests | To do |
-| 5 | Priority-nutrient, profile and theme-free settings sync across devices | To do (needs stage 3) |
+| 3 | Accounts, sync, consent, billing, password reset | Built. Real Stripe and email not tested |
+| 4 | Daily report, training import (FIT/TCX), iOS widget | Built. The widget has never been compiled |
+| 5 | Priority-nutrient, profile and theme-free settings sync across devices | Built |
 
 ## Not yet tried
 - Live USDA and Open Food Facts data (needs `USDA_API_KEY` on the server).
@@ -14,7 +14,7 @@
 - Any native build (iOS or Android).
 
 ## New since the original build
-- Personalized daily values (`app/src/core/dailyValues.ts`). The vitamin and mineral intake tables were written from memory of the NIH Office of Dietary Supplements tables and must be checked against the source before release.
+- Personalized daily values (`app/src/core/dailyValues.ts`). The vitamin and mineral intake tables are based on the NIH Office of Dietary Supplements tables but have not yet been checked against them.
 - After logging a food the app returns to Today (it used to return to the previous screen).
 
 ## Running it
@@ -31,7 +31,7 @@ Built: server accounts, sessions, consent log (ai_report, health_data_sync), sna
 app sync engine (three-way merge with persisted base), sign-up/sign-in/forgot/reset/export/delete screens, consent and plan cards,
 draft privacy page (`core/privacyPolicy.ts`, needs legal review), auto sync on start, change and foreground.
 Tests: app 53, server 40, browser `e2e/smoke.mjs` 21 and `e2e/accounts.mjs` 15 (uses a mock mailer; the server rate-limits auth to 10 per 15 min, so restart `servers.ts` between runs).
-Not verified: real Stripe checkout, real email, native secure storage, live USDA/OFF data, NIH intake tables (written from memory).
+Not verified: real Stripe checkout, real email, native secure storage, live USDA/OFF data, NIH intake tables (not yet checked against the source).
 
 
 ## Stage 4 (report, training import, widget)
@@ -71,7 +71,7 @@ New Train tab. Report is now only the daily summary.
 - Races (`core/races.ts`, `/race` editor): name, date, sport, optional goal time in minutes. Phases by days out: base, build, peak, taper (8-14 days), race week, race day, recovery. Generic starting points, not a coach's plan. Taper and race week trim planned sessions (75% and 50%).
 - Next up (`core/upNext.ts`): the next sessions with race-phase scaling, week progress.
 - Recovery (`core/recovery.ts`): estimate from imported workouts (effort inferred from calories per kg per hour), plus a daily "how do you feel" check-in. `DeviceSignals` (sleep, resting HR, HRV) is a stub for a future watch connection; nothing feeds it yet. Warns when the next non-easy session likely lands before recovery.
-- Workout food (`core/fuelPrep.ts`): before/during/after carbs, protein and day-before loading scaled by body weight; race-day carb plan. Ranges are general sports-nutrition guidance written from memory; a sports dietitian must review them before launch (like the NIH tables).
+- Workout food (`core/fuelPrep.ts`): before/during/after carbs, protein and day-before loading scaled by body weight; race-day carb plan. Ranges are general sports-nutrition guidance, not yet checked against sources; a sports dietitian must review them before launch (like the NIH tables).
 - Goal tracking (`core/raceProgress.ts`): consistency vs plan since the first workout, longest recent session vs goal time, weekly average.
 - Races and check-ins sync across devices.
 Tests: app 98; browser races.mjs 18, plan 11, training 3x3, report 12, accounts 15, smoke 21.

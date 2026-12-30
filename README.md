@@ -7,7 +7,7 @@ One Expo app (web, iOS, Android) plus a small Node server for accounts, sync, bi
 - `app/`: Expo SDK 58 app. Pure logic lives in `app/src/core`, state in `app/src/store`, screens in `app/src/app`, shared UI in `app/src/ui`.
 - `server/`: Node 22 server (food search and barcodes, accounts, sync, consent log, Stripe billing, password reset).
 - `e2e/`: browser regression tests (Playwright) against the real server code with fake food databases.
-- `docs/`: `STATUS.md` (what is built), `VALIDATION.md` (what was checked and what was not), `DEMO.md` (run it on a phone), `HANDOFF.md`, `decisions.md`.
+- `docs/`: `STATUS.md` (what is built), `VALIDATION.md` (what was checked and what was not), `DEMO.md` (run it on a phone).
 
 ## Run it
     cd server && npm install && npm run dev      # optional .env: copy .env.example
@@ -21,8 +21,9 @@ See `docs/DEMO.md` for the iPhone steps.
     npx eslint src        # lint
 Server tests: `cd server && npx vitest run`. Browser tests: see `e2e/`.
 
-## Before real users
-- Replace the placeholder ids `com.example.fuel` and `group.com.example.fuel`.
-- Have the privacy policy draft reviewed by a lawyer.
-- Verify the NIH intake tables and the sports-nutrition ranges against their sources.
-- Test on real devices, with live USDA and Open Food Facts data, real Stripe and real email.
+## Known limits
+- This is a development project, not a released app.
+- Native builds need your own app and App Group ids in place of `com.example.fuel` and `group.com.example.fuel`.
+- The nutrition tables and sports-nutrition ranges have not been checked against their sources.
+- The privacy policy is a draft and has not had legal review.
+- Real payments and email delivery have not been tested.
