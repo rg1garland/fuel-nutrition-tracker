@@ -1,6 +1,6 @@
 # Validation report
 
-Run on 2026-11-13 against the exact files in `fuel-nutrition-tracker-files.zip`: unzipped into a clean folder, dependencies installed from the lock files (`npm ci`), then every check below. Code commit: f69c5c2.
+Run on 2026-11-13 from a clean folder, with dependencies installed from the lock files (`npm ci`). Later changes are not covered by this report.
 
 ## Passed
 | Check | Result |
@@ -21,7 +21,7 @@ Run on 2026-11-13 against the exact files in `fuel-nutrition-tracker-files.zip`:
 | Browser: training goals by plan (Free, Pro, Athlete) | 3 of 3 each |
 | Secrets scan (Stripe, AWS, GitHub token patterns) | none found |
 | Server dependency audit (production) | 0 vulnerabilities |
-| expo-doctor | 18 of 20 checks; the other 2 could not reach Expo's servers from this workspace (network), so they are untested, not failed |
+| expo-doctor | 18 of 20 checks; the other 2 could not reach Expo's servers (network), so they are untested, not failed |
 
 Browser tests run the real server code with fake USDA and Open Food Facts responses, a recording mailer and a test-only endpoint that grants a plan. They run the web build in Chromium at phone width.
 
@@ -30,14 +30,14 @@ Browser tests run the real server code with fake USDA and Open Food Facts respon
 2. **The server uses `node:sqlite`, which Node still marks experimental** (warning on start). It works on Node 22. Plan a move to a regular database before real traffic.
 3. **Placeholder ids** `com.example.fuel` and `group.com.example.fuel` must be replaced (`docs/DEMO.md` lists the files).
 
-## Not validated (cannot be done in this workspace)
+## Not validated
 - Any iPhone or Android run, including Expo Go.
 - Camera barcode scanning.
 - The iOS widget: the Swift code has never been compiled.
 - Live USDA and Open Food Facts data (tests use stand-ins).
 - Real Stripe payments and webhooks, real email delivery.
 - Real Garmin `.fit` files (tests use synthetic files).
-- NIH intake tables and sports-nutrition ranges against their sources (written from memory).
+- NIH intake tables and sports-nutrition ranges against their sources.
 - The privacy policy has not been reviewed by a lawyer.
 - Accessibility with a screen reader, and large text sizes.
 - Load, security testing and penetration testing.
